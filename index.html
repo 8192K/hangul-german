@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SILBENFLUSS-36 // Deutsch zu Hangul</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F4EE',
+            paperCard: '#FFFDFF',
+            paperSubtle: '#EFECE3',
+            ink: '#181715',
+            inkMuted: '#5E5A52',
+            hairline: '#E0DBD0',
+            vermilion: '#C84B31',
+            vermilionSoft: '#F9EAE6',
+            petrol: '#2E5A58',
+            petrolSoft: '#E6F0EF',
+            indigoSlate: '#394B6A',
+            indigoSoft: '#EAEEF5',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F7F4EE;
+      color: #181715;
+      overflow-x: hidden;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Feines kalligrafisches Linienpapier für den Inspektor */
+    .calligraphy-ruled-bg {
+      background-color: #FAF8F3;
+      background-image:
+        linear-gradient(to right, rgba(224, 219, 208, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(224, 219, 208, 0.35) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .syllable-pill {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.16s ease,
+                  background-color 0.16s ease,
+                  opacity 0.16s ease;
+    }
+
+    .syllable-pill:hover {
+      transform: translateY(-2px);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFECE3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CEC7B8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B4AC9C;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-vermilion/15 selection:text-ink">
+
+  <!-- Toast-Benachrichtigung (kein alert/confirm) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-ink text-paper text-xs font-mono px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 border border-hairline/20">
+    <span class="w-2 h-2 rounded-full bg-vermilion"></span>
+    <span id="toast-message">Kopiert</span>
+  </div>
+
+  <!-- Haupt-Atelier-Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+
+    <!-- Editorial-Kalligrafie-Header -->
+    <header class="border-b border-ink/80 pb-6 mb-7 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <div class="flex items-start gap-4">
+        <!-- Kalligrafisches Signet: Z-Fluss mit unbefüllten Konturen -->
+        <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-paperCard border border-ink/20 flex items-center justify-center shrink-0 shadow-xs p-2">
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <g fill="none" stroke="#181715" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Oben: Raute + Übergang -->
+              <polygon points="24,12 32,20 24,28 16,20"/>
+              <path d="M 32 20 L 54 20 C 62 20, 62 40, 54 40"/>
+              <!-- Mitte: Horizontaler Vokal R->L mit Kreis oben -->
+              <line x1="54" y1="40" x2="24" y2="40" stroke="#C84B31"/>
+              <circle cx="39" cy="34.5" r="4.2" stroke="#C84B31"/>
+              <!-- Unten: Übergang + Dreieck L->R -->
+              <path d="M 24 40 C 16 40, 16 60, 24 60 L 40 60"/>
+              <polygon points="48,53 56,67 40,67"/>
+            </g>
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span data-i18n="badgeTop" class="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-ink text-paper">
+              SILBENFLUSS-36 · HOHLFORM-KURSIV
+            </span>
+            <span data-i18n="badgeSub" class="font-mono text-xs text-inkMuted">
+              12 Konsistente Horizontal-Vokale · 24 Hohlform-Konsonanten
+            </span>
+          </div>
+          <h1 class="font-serif text-3xl sm:text-5xl tracking-tight text-ink leading-none">
+            Silbenfluss-36
+          </h1>
+          <p data-i18n-html="headerDesc" class="mt-2 text-xs sm:text-sm text-inkMuted max-w-2xl leading-relaxed">
+            Kompaktes Linien- und Hohlformsystem: Umlaute tragen konsequent genau einen Kreis (<span class="font-mono text-vermilion font-medium">○</span>) auf der Oberseite, Vokale setzen auf der Vokalebene ohne Stufe an, und gemeinsame Striche verschmelzen nahtlos.
+          </p>
+        </div>
+      </div>
+
+      <!-- Rechte Kopfzeile: Sprachschalter (DE/EN) & Fluss-Typ-Legende -->
+      <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-2.5 shrink-0">
+        <!-- UI-Sprachschalter DE / EN -->
+        <div class="inline-flex items-center rounded-xl bg-paperSubtle p-1 border border-hairline" role="group" aria-label="UI Language">
+          <button type="button" data-lang="de" class="lang-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-lg bg-paperCard text-ink shadow-xs transition-colors">DE</button>
+          <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-lg text-inkMuted hover:text-ink transition-colors">EN</button>
+        </div>
+
+        <!-- Fluss-Typ-Legende -->
+        <div class="flex flex-wrap items-center gap-3 bg-paperCard border border-hairline rounded-2xl px-4 py-3 text-xs shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-petrol inline-block"></span>
+            <span class="font-medium text-ink"><span data-i18n="legendPlane">Vokalebene</span> <span class="font-mono text-[11px] text-petrol">(CV · VC · V · L→R)</span></span>
+          </div>
+          <span class="text-hairline hidden sm:inline">|</span>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigoSlate inline-block"></span>
+            <span class="font-medium text-ink"><span data-i18n="legendZ">Kompakt-Z-Block</span> <span class="font-mono text-[11px] text-indigoSlate">(CVC · L→R / R→L / L→R)</span></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live-Editor & Presets -->
+    <section class="bg-paperCard border border-hairline rounded-2xl p-4 sm:p-6 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <label for="editor-input" data-i18n="editorLabel" class="font-mono text-xs font-semibold uppercase tracking-wider text-inkMuted">
+          Deutscher Eingabetext (Live-Silbenfluss)
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play-all" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-vermilion hover:bg-vermilion/90 px-3.5 py-1.5 rounded-xl transition-colors shadow-xs">
+            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 fill-current"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>
+            <span id="btn-play-all-label" data-i18n="btnPlayAll">Schreibfluss animieren</span>
+          </button>
+          <button id="btn-export-pdf" type="button" title="Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-ink hover:bg-ink/85 px-3.5 py-1.5 rounded-xl transition-colors shadow-xs">
+            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5"/>
+            </svg>
+            <span id="btn-export-pdf-label" data-i18n="btnExportPdf">PDF-Export</span>
+          </button>
+          <button id="btn-copy-formula" type="button" data-i18n="btnCopyFormula" class="text-xs font-medium text-inkMuted hover:text-ink bg-paperSubtle hover:bg-hairline/70 px-3 py-1.5 rounded-xl transition-colors">
+            Silbenformel kopieren
+          </button>
+          <button id="btn-clear" type="button" data-i18n="btnClear" class="text-xs font-medium text-inkMuted hover:text-vermilion bg-paperSubtle hover:bg-vermilionSoft px-3 py-1.5 rounded-xl transition-colors">
+            Leeren
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        id="editor-input"
+        rows="2"
+        placeholder="Tippe ein deutsches Wort oder einen Satz ein …"
+        class="w-full rounded-xl bg-paper border border-hairline focus:border-petrol focus:ring-2 focus:ring-petrol/15 outline-none px-4 py-3 text-base sm:text-lg text-ink placeholder:text-inkMuted/50 resize-y transition-all"
+      >Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge.</textarea>
+
+      <!-- Schnellauswahl-Presets -->
+      <div class="mt-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span data-i18n="presetsLabel" class="font-mono text-[11px] uppercase tracking-wider text-inkMuted mr-1">Presets:</span>
+        <button type="button" data-i18n="presetSample" data-preset="Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Probesatz
+        </button>
+        <button type="button" data-preset="stumpf" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          stumpf (m+pf)
+        </button>
+        <button type="button" data-preset="Herbst" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Herbst (b⊃s⊃t)
+        </button>
+        <button type="button" data-preset="klein groß" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          klein &amp; groß (kl/gr)
+        </button>
+        <button type="button" data-preset="durch Milch" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          durch Milch (rch/lch)
+        </button>
+        <button type="button" data-preset="Kind bunt" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Kind &amp; bunt (nd/nt)
+        </button>
+        <button type="button" data-preset="Wald Platz" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Wald &amp; Platz (ld/pl)
+        </button>
+        <button type="button" data-preset="singen danke" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          singen &amp; danke (ng/nk)
+        </button>
+        <button type="button" data-preset="Furcht Nacht" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Furcht &amp; Nacht (rcht)
+        </button>
+        <button type="button" data-preset="Schmetterlinge" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Schmetterlinge
+        </button>
+        <button type="button" data-preset="Pflanze" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Pflanze
+        </button>
+        <button type="button" data-preset="Donaudampfschifffahrtsgesellschaft" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          Donaudampfschifffahrtsgesellschaft
+        </button>
+      </div>
+    </section>
+
+    <!-- Live-Kompaktheits- & Fluss-Statistik -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+      <div class="lg:col-span-8 bg-paperCard border border-hairline rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div data-i18n="statLatinLabel" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Lateinische Zeichen</div>
+          <div class="mt-0.5 flex items-baseline gap-1.5">
+            <span id="stat-latin" class="font-mono text-2xl font-bold text-ink">65</span>
+            <span class="text-xs text-inkMuted">(<span id="stat-nospace">55</span> <span data-i18n="noSpaceShort">o. Lz.</span> · <span id="stat-words">11</span> <span data-i18n="wordsShort">W.</span>)</span>
+          </div>
+        </div>
+
+        <div class="text-hairline text-xl hidden sm:block">→</div>
+
+        <div>
+          <div data-i18n="statBlocksLabel" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">Silbenfluss-Blöcke</div>
+          <div class="mt-0.5 flex items-baseline gap-1.5">
+            <span id="stat-blocks" class="font-mono text-2xl font-bold text-ink">20</span>
+            <span data-i18n="singleStrokes" class="text-xs text-inkMuted">Einzelzüge</span>
+          </div>
+        </div>
+
+        <!-- Anteil Vokalebene vs Z-Fluss -->
+        <div class="flex items-center gap-2.5">
+          <div class="bg-petrolSoft border border-petrol/20 rounded-xl px-3 py-1.5">
+            <div data-i18n="statPlaneLabel" class="font-mono text-[10px] font-semibold text-petrol">Vokalebene</div>
+            <div id="stat-plane-share" class="font-mono text-sm font-bold text-petrol">13 (65 %)</div>
+          </div>
+          <div class="bg-indigoSoft border border-indigoSlate/20 rounded-xl px-3 py-1.5">
+            <div data-i18n="statZLabel" class="font-mono text-[10px] font-semibold text-indigoSlate">Z-Fluss</div>
+            <div id="stat-z-share" class="font-mono text-sm font-bold text-indigoSlate">7 (35 %)</div>
+          </div>
+        </div>
+
+        <div class="bg-vermilionSoft border border-vermilion/25 rounded-xl px-3.5 py-1.5">
+          <div data-i18n="statCompressionLabel" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-vermilion">Kompression</div>
+          <div id="stat-savings" class="font-mono text-lg font-bold text-vermilion">-63.6 %</div>
+        </div>
+      </div>
+
+      <!-- Darstellungs-Optionen -->
+      <div class="lg:col-span-4 bg-paperCard border border-hairline rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span data-i18n="nibLabel" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Federstärke:</span>
+          <div class="inline-flex rounded-xl bg-paperSubtle p-1 border border-hairline" role="group">
+            <button type="button" data-nib="fine" data-i18n="nibFine" class="nib-btn px-2.5 py-1 text-xs font-medium rounded-lg text-inkMuted hover:text-ink transition-colors">Fein</button>
+            <button type="button" data-nib="regular" data-i18n="nibRegular" class="nib-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-paperCard text-ink shadow-xs transition-colors">Mittel</button>
+            <button type="button" data-nib="bold" data-i18n="nibBold" class="nib-btn px-2.5 py-1 text-xs font-medium rounded-lg text-inkMuted hover:text-ink transition-colors">Kräftig</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-hairline/70">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="toggle-canvas-guides" type="checkbox" checked class="sr-only peer" />
+            <div class="w-8 h-4.5 bg-hairline peer-checked:bg-petrol rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-3.5 after:h-3.5 after:rounded-full after:transition-transform peer-checked:after:translate-x-3.5"></div>
+            <span data-i18n="toggleGuides" class="text-xs font-medium text-ink">Schreiblinien</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="toggle-syllable-labels" type="checkbox" checked class="sr-only peer" />
+            <div class="w-8 h-4.5 bg-hairline peer-checked:bg-ink rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-3.5 after:h-3.5 after:rounded-full after:transition-transform peer-checked:after:translate-x-3.5"></div>
+            <span data-i18n="toggleLabels" class="text-xs font-medium text-ink">Silbentext</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="toggle-colors" type="checkbox" checked class="sr-only peer" />
+            <div class="w-8 h-4.5 bg-hairline peer-checked:bg-vermilion rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-3.5 after:h-3.5 after:rounded-full after:transition-transform peer-checked:after:translate-x-3.5"></div>
+            <span data-i18n="toggleColors" class="text-xs font-medium text-ink">Farben</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Haupt-Atelier: Satzbild (links) & 240x200px Silben-Inspektor (rechts) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-10 items-start">
+
+      <!-- Satzbild-Ausgabe -->
+      <section class="lg:col-span-7 bg-paperCard border border-hairline rounded-2xl p-5 sm:p-7 min-h-[340px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-hairline">
+          <div class="flex items-center gap-2">
+            <h2 data-i18n="canvasHeading" class="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+              Kalligrafisches Satzbild
+            </h2>
+            <span id="anim-status-pill" class="hidden items-center gap-1.5 font-mono text-[11px] bg-vermilionSoft text-vermilion px-2.5 py-0.5 rounded-full border border-vermilion/25">
+              <span class="w-1.5 h-1.5 rounded-full bg-vermilion animate-ping"></span>
+              <span id="anim-status-text">Zeichne …</span>
+            </span>
+          </div>
+
+          <div id="catalog-filter-pill" class="hidden items-center gap-2 bg-vermilionSoft border border-vermilion/30 text-vermilion px-3 py-1 rounded-xl text-xs font-medium">
+            <span id="catalog-filter-text">Filter: #01</span>
+            <button id="btn-clear-catalog-filter" type="button" data-i18n="clearFilter" class="underline hover:no-underline font-semibold">Aufheben</button>
+          </div>
+        </div>
+
+        <div id="sentence-canvas" class="flex flex-wrap items-end gap-y-6 gap-x-4 sm:gap-x-5">
+          <!-- Dynamisch gerenderte Wort- und Silbenblöcke -->
+        </div>
+      </section>
+
+      <!-- Vergrößerter Silben-Inspektor (240x200px SVG) -->
+      <aside class="lg:col-span-5 bg-paperCard border border-hairline rounded-2xl p-5 sm:p-6 lg:sticky lg:top-6">
+        <div class="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b border-hairline">
+          <div>
+            <h2 data-i18n="inspectorHeading" class="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
+              Silben-Inspektor
+            </h2>
+          </div>
+          <span id="inspector-meta-badge" class="font-mono text-[11px] px-2.5 py-0.5 rounded-lg bg-paperSubtle text-inkMuted border border-hairline">
+            Wort 1 · Silbe 1
+          </span>
+        </div>
+
+        <div id="inspector-body">
+          <!-- Dynamisch befüllt -->
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Interaktiver 36-Zeichen-Referenzkatalog -->
+    <section class="bg-paperCard border border-hairline rounded-2xl p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 mb-6 border-b border-ink/80">
+        <div>
+          <span data-i18n="catalogEyebrow" class="font-mono text-[11px] font-semibold uppercase tracking-widest text-vermilion">
+            Vollständiges Zeicheninventar (#01 – #36 · Konsistente Vokale &amp; Hohlformen)
+          </span>
+          <h2 data-i18n="catalogHeading" class="font-serif text-3xl sm:text-4xl text-ink mt-0.5">
+            36-Zeichen-Referenzkatalog
+          </h2>
+          <p data-i18n="catalogDesc" class="text-xs sm:text-sm text-inkMuted mt-1">
+            Alle 12 Horizontal-Vokale (mit einheitlichem Umlaut-Kreis ○ oben und Dehnungskreis am Endpunkt) sowie alle 24 Hohlform-Konsonanten ohne Innenlinien. Klicke auf ein Zeichen, um alle Vorkommen im Text hervorzuheben.
+          </p>
+        </div>
+        <button id="btn-reset-filter-bottom" type="button" data-i18n="resetHighlight" class="hidden self-start sm:self-end text-xs font-mono font-medium px-3 py-1.5 rounded-xl bg-ink text-paper hover:bg-vermilion transition-colors">
+          Hervorhebung zurücksetzen
+        </button>
+      </div>
+
+      <div id="catalog-root" class="space-y-9">
+        <!-- Dynamisch in Gruppen gerendert -->
+      </div>
+    </section>
+
+    <!-- Fußzeile -->
+    <footer class="mt-8 pt-5 border-t border-hairline text-xs font-mono text-inkMuted flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span data-i18n="footerLeft">SILBENFLUSS-36 // Konsistente Vokale &amp; Hohlform-Kursiv</span>
+      <span data-i18n="footerRight">Vokalebene (CV · VC · V) vs. Kompakt-Z-Block (CVC)</span>
+    </footer>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SILBENFLUSS-36 // KONSISTENTE VOKALE & HOHLFORM-KURSIV ENGINE
+     * ============================================================================
+     * Alle 36 Zeichen nutzen ausschließlich fill="none" (keine ausgemalten Flächen).
+     * Einzelbuchstaben besitzen keinerlei innere Elemente (außer Querstrich bei st/sp);
+     * Schachtelung entsteht ausschließlich bei echten Konsonanten-Clustern.
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. DIE 12 HORIZONTAL-VOKALE (#01 – #12) MIT KONSISTENTER UMLAUT-REGEL
+    // ----------------------------------------------------------------------------
+    const VOWEL_CATALOG = [
+      {
+        num: '#01', id: 'e', label: 'e / ə', labelEn: 'e / ə', group: 'base', count: 0,
+        dirLabel: '0 Merkmale (Basis)', dirLabelEn: '0 marks (base)',
+        desc: 'Glatter horizontaler Strich ohne Zusatz.',
+        descEn: 'Plain horizontal stroke with no marks.',
+        features: []
+      },
+      {
+        num: '#02', id: 'i', label: 'i', labelEn: 'i', group: 'base', count: 1,
+        dirLabel: '1 Strich oben', dirLabelEn: '1 tick above',
+        desc: '1 kurzer vertikaler Strich auf der Oberseite.',
+        descEn: '1 short vertical tick on top.',
+        features: [{ pos: 'top', kind: 'tick' }]
+      },
+      {
+        num: '#03', id: 'a', label: 'a', labelEn: 'a', group: 'base', count: 1,
+        dirLabel: '1 Strich unten (Basis)', dirLabelEn: '1 tick below (base)',
+        desc: '1 kurzer vertikaler Strich auf der Unterseite.',
+        descEn: '1 short vertical tick underneath.',
+        features: [{ pos: 'bottom', kind: 'tick' }]
+      },
+      {
+        num: '#04', id: 'u', label: 'u', labelEn: 'u', group: 'base', count: 1,
+        dirLabel: '1 Kreis unten (Basis)', dirLabelEn: '1 circle below (base)',
+        desc: '1 kleiner offener Kreis (○) auf der Unterseite.',
+        descEn: '1 small open circle (○) underneath.',
+        features: [{ pos: 'bottom', kind: 'circle' }]
+      },
+      {
+        num: '#05', id: 'ei', label: 'ei / ai', labelEn: 'ei / ai', group: 'base', count: 2,
+        dirLabel: '2 Striche oben', dirLabelEn: '2 ticks above',
+        desc: '2 kurze vertikale Striche auf der Oberseite.',
+        descEn: '2 short vertical ticks on top.',
+        features: [{ pos: 'top', kind: 'tick' }, { pos: 'top', kind: 'tick' }]
+      },
+      {
+        num: '#06', id: 'o', label: 'o', labelEn: 'o', group: 'base', count: 2,
+        dirLabel: '2 Striche unten (Basis)', dirLabelEn: '2 ticks below (base)',
+        desc: '2 kurze vertikale Striche auf der Unterseite.',
+        descEn: '2 short vertical ticks underneath.',
+        features: [{ pos: 'bottom', kind: 'tick' }, { pos: 'bottom', kind: 'tick' }]
+      },
+      {
+        num: '#07', id: 'au', label: 'au', labelEn: 'au', group: 'base', count: 2,
+        dirLabel: '1 Strich + 1 Kreis unten (Basis)', dirLabelEn: '1 tick + 1 circle below (base)',
+        desc: '1 kurzer Strich unten + 1 kleiner offener Kreis unten.',
+        descEn: '1 short tick underneath + 1 small open circle underneath.',
+        features: [{ pos: 'bottom', kind: 'tick' }, { pos: 'bottom', kind: 'circle' }]
+      },
+      {
+        num: '#08', id: 'ä', label: 'ä (Umlaut von a)', labelEn: 'ä (umlaut of a)', group: 'umlaut', count: 2,
+        dirLabel: 'Basis a + ○ oben', dirLabelEn: 'Base a + ○ above',
+        desc: '1 kurzer Strich unten (a) + 1 kleiner offener Kreis (○) oben.',
+        descEn: '1 short tick below (a) + 1 small open circle (○) above.',
+        features: [{ pos: 'bottom', kind: 'tick' }, { pos: 'top', kind: 'circle' }]
+      },
+      {
+        num: '#09', id: 'ü', label: 'ü (Umlaut von u)', labelEn: 'ü (umlaut of u)', group: 'umlaut', count: 2,
+        dirLabel: 'Basis u + ○ oben', dirLabelEn: 'Base u + ○ above',
+        desc: '1 kleiner offener Kreis unten (u) + 1 kleiner offener Kreis (○) oben.',
+        descEn: '1 small open circle below (u) + 1 small open circle (○) above.',
+        features: [{ pos: 'bottom', kind: 'circle' }, { pos: 'top', kind: 'circle' }]
+      },
+      {
+        num: '#10', id: 'ö', label: 'ö (Umlaut von o)', labelEn: 'ö (umlaut of o)', group: 'umlaut', count: 3,
+        dirLabel: 'Basis o + ○ oben', dirLabelEn: 'Base o + ○ above',
+        desc: '2 kurze Striche unten (o) + 1 kleiner offener Kreis (○) oben.',
+        descEn: '2 short ticks below (o) + 1 small open circle (○) above.',
+        features: [{ pos: 'bottom', kind: 'tick' }, { pos: 'bottom', kind: 'tick' }, { pos: 'top', kind: 'circle' }]
+      },
+      {
+        num: '#11', id: 'eu', label: 'eu / äu (Umlaut von au)', labelEn: 'eu / äu (umlaut of au)', group: 'umlaut', count: 3,
+        dirLabel: 'Basis au + ○ oben', dirLabelEn: 'Base au + ○ above',
+        desc: '1 Strich + 1 Kreis unten (au) + 1 kleiner offener Kreis (○) oben.',
+        descEn: '1 tick + 1 circle below (au) + 1 small open circle (○) above.',
+        features: [{ pos: 'bottom', kind: 'tick' }, { pos: 'bottom', kind: 'circle' }, { pos: 'top', kind: 'circle' }]
+      },
+      {
+        num: '#12', id: 'long', label: 'Dehnung (ː)', labelEn: 'Lengthening (ː)', group: 'length', count: 1,
+        dirLabel: 'Kreis ○ am Endpunkt', dirLabelEn: 'Circle ○ at endpoint',
+        desc: '1 kleiner offener Kreis (○) direkt am Endpunkt der Vokallinie (ersetzt ie, ah, eh, oh, uh, aa, ee, oo).',
+        descEn: '1 small open circle (○) attached to the end of the vowel stroke (replaces ie, ah, eh, oh, uh, aa, ee, oo).',
+        features: []
+      }
+    ];
+
+    const VOWEL_BY_ID = Object.fromEntries(VOWEL_CATALOG.map(v => [v.id, v]));
+
+    // ----------------------------------------------------------------------------
+    // 2. DIE 24 KONSONANTEN-KONTUREN (#13 – #36)
+    // ----------------------------------------------------------------------------
+    const CONSONANT_CATALOG = [
+      // A) Dreiecke (#13–#16) — strikt Ecke-zu-Ecke verbunden
+      {
+        num: '#13', id: 't', group: 'triangles', symbol: '△', label: 't',
+        desc: 'Dreieck Spitze oben · Ecke-zu-Ecke (unten oder Spitze oben).',
+        descEn: 'Upward triangle · connects corner-to-corner (base or top apex).',
+        halfW: 8.5, inPort: [-8.5, 7.5], outPort: [8.5, 7.5], isContainer: false,
+        leftAnchors: [[-8.5, 7.5], [0, -8.5]],
+        rightAnchors: [[8.5, 7.5]]
+      },
+      {
+        num: '#14', id: 'd', group: 'triangles', symbol: '▽', label: 'd',
+        desc: 'Dreieck Spitze unten · Ecke-zu-Ecke (oben oder Spitze unten).',
+        descEn: 'Downward triangle · connects corner-to-corner (top edge or bottom apex).',
+        halfW: 8.5, inPort: [-8.5, -7.5], outPort: [8.5, -7.5], isContainer: false,
+        leftAnchors: [[-8.5, -7.5], [0, 8.5]],
+        rightAnchors: [[8.5, -7.5], [0, 8.5]]
+      },
+      {
+        num: '#15', id: 'n', group: 'triangles', symbol: '◁', label: 'n',
+        desc: 'Dreieck Spitze links · dockt direkt an d (oben) und t (unten) an.',
+        descEn: 'Left-pointing triangle · docks directly to d (top) and t (bottom).',
+        halfW: 8.5, inPort: [-8.5, 0], outPort: [8, 8], isContainer: false,
+        leftAnchors: [[-8.5, 0]],
+        rightAnchors: [[8, 8], [8, -8]]
+      },
+      {
+        num: '#16', id: 'z', group: 'triangles', symbol: '▷', label: 'z / ts',
+        desc: 'Dreieck Spitze rechts · Anschluss an linker Ecke oben/unten, Austritt Spitze rechts.',
+        descEn: 'Right-pointing triangle · enters left corner, exits right apex.',
+        halfW: 8.5, inPort: [-8, -8], outPort: [8.5, 0], isContainer: false,
+        leftAnchors: [[-8, 8], [-8, -8]],
+        rightAnchors: [[8.5, 0]]
+      },
+
+      // B) Zischlaut-Rautenfamilie (#17–#19) — Raute mit horizontalem/vertikalem Querstrich
+      {
+        num: '#17', id: 'sch', group: 'diamonds', symbol: '◇', label: 'sch',
+        desc: 'Offene Raute · äußere Hohlform für Schachtelungen (z. B. sch + m).',
+        descEn: 'Open diamond · outer container for nested clusters (e.g., sch + m).',
+        halfW: 9, inPort: [-9, 0], outPort: [9, 0], isContainer: true,
+        leftAnchors: [[-9, 0]],
+        rightAnchors: [[9, 0]]
+      },
+      {
+        num: '#18', id: 'st', group: 'diamonds', symbol: '⬖', label: 'st',
+        desc: 'Raute mit horizontalem Querstrich (nur Silbenanfang).',
+        descEn: 'Diamond with horizontal crossbar (syllable onset only).',
+        halfW: 9, inPort: [-9, 0], outPort: [9, 0], isContainer: false,
+        leftAnchors: [[-9, 0]],
+        rightAnchors: [[9, 0]]
+      },
+      {
+        num: '#19', id: 'sp', group: 'diamonds', symbol: '⬘', label: 'sp',
+        desc: 'Raute mit vertikalem Querstrich (nur Silbenanfang).',
+        descEn: 'Diamond with vertical crossbar (syllable onset only).',
+        halfW: 9, inPort: [-9, 0], outPort: [9, 0], isContainer: false,
+        leftAnchors: [[-9, 0]],
+        rightAnchors: [[9, 0]]
+      },
+
+      // C) Quadrate, U-Konturen & Kreuz (#20–#23)
+      {
+        num: '#20', id: 'b', group: 'squares', symbol: '□', label: 'b',
+        desc: 'Offenes Quadrat · Hohlform für Cluster (z. B. b⊃r, b⊃l, b⊃s⊃t).',
+        descEn: 'Open square · container for clusters (e.g., b⊃r, b⊃l, b⊃s⊃t).',
+        halfW: 8, inPort: [-8, 0], outPort: [8, 0], isContainer: true,
+        leftVert: true, rightVert: true,
+        leftAnchors: [[-8, 8], [-8, 0], [-8, -8]],
+        rightAnchors: [[8, 8], [8, 0], [8, -8]]
+      },
+      {
+        num: '#21', id: 'm', group: 'squares', symbol: '⊔', label: 'm',
+        desc: 'Oben offenes Quadrat · teilt vertikale Außenkanten mit p / pf / l.',
+        descEn: 'Top-open square · shares vertical edges with p / pf / l.',
+        halfW: 8, inPort: [-8, -8], outPort: [8, -8], isContainer: false,
+        leftVert: true, rightVert: true,
+        leftAnchors: [[-8, 8], [-8, -8]],
+        rightAnchors: [[8, 8], [8, -8]]
+      },
+      {
+        num: '#22', id: 'pf', group: 'squares', symbol: '⊓', label: 'pf',
+        desc: 'Unten offenes Quadrat (p + f vereint) · teilt vertikale Außenkanten.',
+        descEn: 'Bottom-open square (combines p + f) · shares vertical edges.',
+        halfW: 8, inPort: [-8, 8], outPort: [8, 8], isContainer: false,
+        leftVert: true, rightVert: true,
+        leftAnchors: [[-8, 8], [-8, -8]],
+        rightAnchors: [[8, 8], [8, -8]]
+      },
+      {
+        num: '#23', id: 'ch', group: 'squares', symbol: '✕', label: 'ch',
+        desc: 'Diagonalkreuz · Aufstrich (/) knüpft direkt an r/l/n an, Abstrich (\\) an t/r.',
+        descEn: 'Diagonal cross · upstroke (/) joins r/l/n, downstroke (\\) joins t/r.',
+        halfW: 7.5, inPort: [-7.5, -7.5], outPort: [7.5, 7.5], isContainer: false,
+        leftAnchors: [[-7.5, 7.5], [-7.5, -7.5]],
+        rightAnchors: [[7.5, 7.5], [7.5, -7.5]]
+      },
+
+      // D) Rechte Winkel (#24–#26) — teilen gemeinsame Vertikalstriche
+      {
+        num: '#24', id: 'p', group: 'hooks', symbol: '┌', label: 'p',
+        desc: 'Rechter Winkel oben-links · teilt linken Vertikalstrich.',
+        descEn: 'Top-left right angle · shares left vertical stroke.',
+        halfW: 8, inPort: [-8, 8], outPort: [8, -8], isContainer: false,
+        leftVert: true, rightVert: false,
+        leftAnchors: [[-8, 8], [-8, -8]],
+        rightAnchors: [[8, -8]]
+      },
+      {
+        num: '#25', id: 'f', group: 'hooks', symbol: '┐', label: 'f / v',
+        desc: 'Rechter Winkel oben-rechts · teilt rechten Vertikalstrich.',
+        descEn: 'Top-right right angle · shares right vertical stroke.',
+        halfW: 8, inPort: [-8, -8], outPort: [8, 8], isContainer: false,
+        leftVert: false, rightVert: true,
+        leftAnchors: [[-8, -8]],
+        rightAnchors: [[8, 8], [8, -8]]
+      },
+      {
+        num: '#26', id: 'l', group: 'hooks', symbol: '└', label: 'l',
+        desc: 'Rechter Winkel unten-links · schließt am Knick unten oder oben nahtlos an.',
+        descEn: 'Bottom-left right angle · connects cleanly at bottom or top vertex.',
+        halfW: 8, inPort: [-8, -8], outPort: [8, 8], isContainer: false,
+        leftVert: true, rightVert: false,
+        leftAnchors: [[-8, 8], [-8, -8]],
+        rightAnchors: [[8, 8]]
+      },
+
+      // E) Halbkreise (#27–#29) — ng, nk, qu
+      {
+        num: '#27', id: 'ng', group: 'arcs', symbol: '◠', label: 'ng',
+        desc: 'Nach unten offener Halbkreisbogen · bleibt bei Silbentrennung (ng-e) ganz.',
+        descEn: 'Bottom-open semicircle arch · stays intact on hyphenation (ng-e).',
+        halfW: 8.5, inPort: [-8.5, 5], outPort: [8.5, 5], isContainer: false,
+        leftAnchors: [[-8.5, 5]],
+        rightAnchors: [[8.5, 5]]
+      },
+      {
+        num: '#28', id: 'nk', group: 'arcs', symbol: '⌓', label: 'nk',
+        desc: 'Unten geschlossener Halbkreis (ng + Basislinie) · bleibt bei Trennung (nk-e) ganz.',
+        descEn: 'Bottom-closed semicircle (ng + baseline) · stays intact (nk-e).',
+        halfW: 8.5, inPort: [-8.5, 5], outPort: [8.5, 5], isContainer: false,
+        leftAnchors: [[-8.5, 5]],
+        rightAnchors: [[8.5, 5]]
+      },
+      {
+        num: '#29', id: 'qu', group: 'arcs', symbol: '◡̄', label: 'qu',
+        desc: 'Oben geschlossener Halbkreis (gedrehtes nk für k + w).',
+        descEn: 'Top-closed semicircle (inverted nk for k + w).',
+        halfW: 8.5, inPort: [-8.5, -5], outPort: [8.5, -5], isContainer: false,
+        leftAnchors: [[-8.5, -5]],
+        rightAnchors: [[8.5, -5]]
+      },
+
+      // F) Kreise & Ellipsen (#30–#32)
+      {
+        num: '#30', id: 's', group: 'ovals', symbol: '○', label: 's / ß',
+        desc: 'Offener Kreis · Hohlform für s-Cluster (z. B. s⊃t am Silbenende).',
+        descEn: 'Open circle · container for coda s-clusters (e.g., s⊃t).',
+        halfW: 8, inPort: [-8, 0], outPort: [8, 0], isContainer: true,
+        leftAnchors: [[-8, 0], [-5.5, 5.8], [-5.5, -5.8]],
+        rightAnchors: [[8, 0], [5.5, 5.8], [5.5, -5.8]]
+      },
+      {
+        num: '#31', id: 'w', group: 'ovals', symbol: '⬭', label: 'w',
+        desc: 'Liegende Ellipse (horizontales Oval).',
+        descEn: 'Horizontal ellipse (lying oval).',
+        halfW: 9.5, inPort: [-9.5, 0], outPort: [9.5, 0], isContainer: false,
+        leftAnchors: [[-9.5, 0]],
+        rightAnchors: [[9.5, 0]]
+      },
+      {
+        num: '#32', id: 'h', group: 'ovals', symbol: '⬯', label: 'h',
+        desc: 'Stehende Ellipse (vertikales Oval).',
+        descEn: 'Vertical ellipse (standing oval).',
+        halfW: 5.5, inPort: [-5.5, 0], outPort: [5.5, 0], isContainer: false,
+        leftAnchors: [[-5.5, 0]],
+        rightAnchors: [[5.5, 0]]
+      },
+
+      // G) Spitze Diagonalwinkel (#33–#36)
+      {
+        num: '#33', id: 'k', group: 'angles', symbol: '∠', label: 'k / ck',
+        desc: 'Spitzer Winkel links · Eintritt am Knick unten-links, Austritt unten-rechts.',
+        descEn: 'Acute left angle · enters bottom-left vertex, exits bottom-right.',
+        halfW: 8, inPort: [-8, 7.5], outPort: [8, 7.5], isContainer: false,
+        leftAnchors: [[-8, 7.5]],
+        rightAnchors: [[8, 7.5], [8, -7.5]]
+      },
+      {
+        num: '#34', id: 'g', group: 'angles', symbol: '⦣', label: 'g',
+        desc: 'Spitzer Winkel rechts · Eintritt links, Austritt am Knick unten-rechts.',
+        descEn: 'Acute right angle · enters left, exits bottom-right vertex.',
+        halfW: 8, inPort: [-8, 7.5], outPort: [8, 7.5], isContainer: false,
+        leftAnchors: [[-8, 7.5], [-8, -7.5]],
+        rightAnchors: [[8, 7.5]]
+      },
+      {
+        num: '#35', id: 'r', group: 'angles', symbol: '∧', label: 'r',
+        desc: 'Spitzer Dachwinkel aus zwei Diagonalen · dockt direkt an ch und t an.',
+        descEn: 'Acute roof angle from two diagonals · docks directly to ch and t.',
+        halfW: 8, inPort: [-8, 7.5], outPort: [8, 7.5], isContainer: false,
+        leftAnchors: [[-8, 7.5], [0, -7.5]],
+        rightAnchors: [[8, 7.5]]
+      },
+      {
+        num: '#36', id: 'j', group: 'angles', symbol: '∨', label: 'j',
+        desc: 'Spitzer Kelchwinkel aus zwei Diagonalen.',
+        descEn: 'Acute cup angle from two diagonals.',
+        halfW: 8, inPort: [-8, -7.5], outPort: [8, -7.5], isContainer: false,
+        leftAnchors: [[-8, -7.5]],
+        rightAnchors: [[8, -7.5], [0, 7.5]]
+      }
+    ];
+
+    const CONSONANT_BY_ID = Object.fromEntries(CONSONANT_CATALOG.map(c => [c.id, c]));
+
+    /**
+     * Prüft, ob zwei aufeinanderfolgende Konsonanten eine gemeinsame vertikale Außenkante teilen können.
+     */
+    function canShareVerticalStroke(prevUnit, currUnit) {
+      if (!prevUnit || !currUnit) return false;
+      if (prevUnit.type !== 'single' || currUnit.type !== 'single') return false;
+      const pDef = CONSONANT_BY_ID[prevUnit.id];
+      const cDef = CONSONANT_BY_ID[currUnit.id];
+      if (!pDef || !cDef) return false;
+      return Boolean(pDef.rightVert && cDef.leftVert);
+    }
+
+    /**
+     * Erzeugt die lokalen SVG-Elemente (fill="none") für einen einzelnen Konsonanten um (0,0).
+     * Wenn omitLeftVert aktiv ist, wird der linke Vertikalstrich weggelassen, weil er
+     * exakt auf dem rechten Vertikalstrich des Vorgängerzeichens liegt (z. B. m + pf).
+     */
+    function getConsonantShapeSVG(id, omitLeftVert = false) {
+      switch (id) {
+        // Dreiecke (#13–#16)
+        case 't':
+          return `<polygon points="0,-8.5 8.5,7.5 -8.5,7.5"/>`;
+        case 'd':
+          return `<polygon points="-8.5,-7.5 8.5,-7.5 0,8.5"/>`;
+        case 'n':
+          return `<polygon points="-8.5,0 8,-8 8,8"/>`;
+        case 'z':
+          return `<polygon points="-8,-8 8.5,0 -8,8"/>`;
+
+        // Rautenfamilie (#17–#19)
+        case 'sch':
+          return `<polygon points="0,-9 9,0 0,9 -9,0"/>`;
+        case 'st':
+          return `<polygon points="0,-9 9,0 0,9 -9,0"/><line x1="-9" y1="0" x2="9" y2="0"/>`;
+        case 'sp':
+          return `<polygon points="0,-9 9,0 0,9 -9,0"/><line x1="0" y1="-9" x2="0" y2="9"/>`;
+
+        // Quadrate, U-Konturen & Kreuz (#20–#23)
+        case 'b':
+          return omitLeftVert
+            ? `<path d="M -8 -8 L 8 -8 L 8 8 L -8 8"/>`
+            : `<rect x="-8" y="-8" width="16" height="16"/>`;
+        case 'm':
+          return omitLeftVert
+            ? `<path d="M -8 8 L 8 8 L 8 -8"/>`
+            : `<path d="M -8 -8 L -8 8 L 8 8 L 8 -8"/>`;
+        case 'pf':
+          return omitLeftVert
+            ? `<path d="M -8 -8 L 8 -8 L 8 8"/>`
+            : `<path d="M -8 8 L -8 -8 L 8 -8 L 8 8"/>`;
+        case 'ch':
+          return `<line x1="-7.5" y1="-7.5" x2="7.5" y2="7.5"/><line x1="7.5" y1="-7.5" x2="-7.5" y2="7.5"/>`;
+
+        // Rechte Winkel (#24–#26)
+        case 'p':
+          return omitLeftVert
+            ? `<path d="M -8 -8 L 8 -8"/>`
+            : `<path d="M -8 8 L -8 -8 L 8 -8"/>`;
+        case 'f':
+          return `<path d="M -8 -8 L 8 -8 L 8 8"/>`;
+        case 'l':
+          return omitLeftVert
+            ? `<path d="M -8 8 L 8 8"/>`
+            : `<path d="M -8 -8 L -8 8 L 8 8"/>`;
+
+        // Halbkreise (#27–#29)
+        case 'ng':
+          return `<path d="M -8.5 5 A 8.5 8.5 0 0 1 8.5 5"/>`;
+        case 'nk':
+          return `<path d="M -8.5 5 A 8.5 8.5 0 0 1 8.5 5 Z"/>`;
+        case 'qu':
+          return `<path d="M -8.5 -5 A 8.5 8.5 0 0 0 8.5 -5 Z"/>`;
+
+        // Kreise & Ellipsen (#30–#32)
+        case 's':
+          return `<circle cx="0" cy="0" r="8"/>`;
+        case 'w':
+          return `<ellipse cx="0" cy="0" rx="9.5" ry="5.5"/>`;
+        case 'h':
+          return `<ellipse cx="0" cy="0" rx="5.5" ry="9"/>`;
+
+        // Spitze Diagonalwinkel (#33–#36)
+        case 'k':
+          return `<path d="M 8 -7.5 L -8 7.5 L 8 7.5"/>`;
+        case 'g':
+          return `<path d="M -8 -7.5 L 8 7.5 L -8 7.5"/>`;
+        case 'r':
+          return `<path d="M -8 7.5 L 0 -7.5 L 8 7.5"/>`;
+        case 'j':
+          return `<path d="M -8 -7.5 L 0 7.5 L 8 -7.5"/>`;
+        default:
+          return '';
+      }
+    }
+
+    /**
+     * Erzeugt einen durchgehenden Schreibpfad für die Feder-Animation eines Konsonanten.
+     * entryHint ('bl' | 'tl' | 'top' | null) steuert die natürliche Zeichenrichtung am Einstiegspunkt.
+     */
+    function getConsonantTracePath(id, omitLeftVert = false, entryHint = null) {
+      switch (id) {
+        case 't':
+          return entryHint === 'top'
+            ? 'M 0 -8.5 L -8.5 7.5 L 8.5 7.5 Z'
+            : 'M -8.5 7.5 L 0 -8.5 L 8.5 7.5 Z';
+        case 'd':
+          return entryHint === 'bottom'
+            ? 'M 0 8.5 L -8.5 -7.5 L 8.5 -7.5 Z'
+            : 'M -8.5 -7.5 L 8.5 -7.5 L 0 8.5 Z';
+        case 'n': return 'M -8.5 0 L 8 -8 L 8 8 Z';
+        case 'z':
+          return entryHint === 'bl'
+            ? 'M -8 8 L -8 -8 L 8.5 0 Z'
+            : 'M -8 -8 L 8.5 0 L -8 8 Z';
+        case 'sch': return 'M -9 0 L 0 -9 L 9 0 L 0 9 Z';
+        case 'st': return 'M -9 0 L 0 -9 L 9 0 L 0 9 L -9 0 L 9 0';
+        case 'sp': return 'M -9 0 L 0 -9 L 9 0 L 0 9 L -9 0 M 0 -9 L 0 9';
+        case 'b': return omitLeftVert
+          ? 'M -8 -8 L 8 -8 L 8 8 L -8 8'
+          : 'M -8 0 L -8 -8 L 8 -8 L 8 8 L -8 8 L -8 0 L 8 0';
+        case 'm':
+          if (omitLeftVert) return 'M -8 8 L 8 8 L 8 -8';
+          return entryHint === 'bl'
+            ? 'M -8 8 L -8 -8 M -8 8 L 8 8 L 8 -8'
+            : 'M -8 -8 L -8 8 L 8 8 L 8 -8';
+        case 'pf': return omitLeftVert
+          ? 'M -8 -8 L 8 -8 L 8 8'
+          : 'M -8 8 L -8 -8 L 8 -8 L 8 8';
+        case 'ch':
+          return entryHint === 'bl'
+            ? 'M -7.5 7.5 L 7.5 -7.5 M -7.5 -7.5 L 7.5 7.5'
+            : 'M -7.5 -7.5 L 7.5 7.5 M 7.5 -7.5 L -7.5 7.5';
+        case 'p': return omitLeftVert
+          ? 'M -8 -8 L 8 -8'
+          : 'M -8 8 L -8 -8 L 8 -8';
+        case 'f': return 'M -8 -8 L 8 -8 L 8 8';
+        case 'l':
+          if (omitLeftVert) return 'M -8 8 L 8 8';
+          return entryHint === 'bl'
+            ? 'M -8 8 L -8 -8 M -8 8 L 8 8'
+            : 'M -8 -8 L -8 8 L 8 8';
+        case 'ng': return 'M -8.5 5 A 8.5 8.5 0 0 1 8.5 5';
+        case 'nk': return 'M -8.5 5 A 8.5 8.5 0 0 1 8.5 5 Z';
+        case 'qu': return 'M -8.5 -5 A 8.5 8.5 0 0 0 8.5 -5 Z';
+        case 's': return 'M -8 0 A 8 8 0 1 1 8 0 A 8 8 0 1 1 -8 0';
+        case 'w': return 'M -9.5 0 A 9.5 5.5 0 1 1 9.5 0 A 9.5 5.5 0 1 1 -9.5 0';
+        case 'h': return 'M -5.5 0 A 5.5 9 0 1 1 5.5 0 A 5.5 9 0 1 1 -5.5 0';
+        case 'k':
+          return entryHint === 'bl'
+            ? 'M -8 7.5 L 8 -7.5 M -8 7.5 L 8 7.5'
+            : 'M 8 -7.5 L -8 7.5 L 8 7.5';
+        case 'g':
+          return entryHint === 'bl'
+            ? 'M -8 7.5 L 8 7.5 L -8 -7.5'
+            : 'M -8 -7.5 L 8 7.5 L -8 7.5';
+        case 'r':
+          return entryHint === 'top'
+            ? 'M 0 -7.5 L -8 7.5 M 0 -7.5 L 8 7.5'
+            : 'M -8 7.5 L 0 -7.5 L 8 7.5';
+        case 'j': return 'M -8 -7.5 L 0 7.5 L 8 -7.5';
+        default: return '';
+      }
+    }
+
+    function getSharedStartLocalY(id) {
+      switch (id) {
+        case 'pf':
+        case 'p':
+        case 'b':
+          return -8;
+        case 'l':
+        case 'm':
+        default:
+          return 8;
+      }
+    }
+
+    /**
+     * Direkte Eck-zu-Eck-Verbindungen ohne Zwischenstrich (gap = 0) für häufige deutsche Cluster:
+     * - n + d (Kind, Hand): obere Ecken berühren sich direkt
+     * - n + t (bunt, lernt): untere Ecken berühren sich direkt
+     * - r + ch (durch, Furcht) & l + ch (Milch, Kelch): fließen direkt in den /-Aufstrich von ch
+     * - ch + t (Nacht, Licht) & ch + r (Christ): \-Abstrich landet direkt auf der Ecke von t/r
+     * - t + r (Traum, tragen): untere Ecken berühren sich direkt
+     */
+    const DIRECT_DOCK_RULES = {
+      'n+d':  { prevAnchor: [8, -8],    currAnchor: [-8.5, -7.5], entryHint: 'tl',  label: 'Direkt-Ecke (oben)' },
+      'n+t':  { prevAnchor: [8, 8],     currAnchor: [-8.5, 7.5],  entryHint: 'bl',  label: 'Direkt-Ecke (unten)' },
+      'r+ch': { prevAnchor: [8, 7.5],   currAnchor: [-7.5, 7.5],  entryHint: 'bl',  label: 'Direkt in /-Aufstrich' },
+      'l+ch': { prevAnchor: [8, 8],     currAnchor: [-7.5, 7.5],  entryHint: 'bl',  label: 'Direkt in /-Aufstrich' },
+      'ch+t': { prevAnchor: [7.5, 7.5], currAnchor: [-8.5, 7.5],  entryHint: 'bl',  label: 'Direkt aus \\-Abstrich' },
+      'ch+r': { prevAnchor: [7.5, 7.5], currAnchor: [-8, 7.5],    entryHint: 'bl',  label: 'Direkt aus \\-Abstrich' },
+      't+r':  { prevAnchor: [8.5, 7.5], currAnchor: [-8, 7.5],    entryHint: 'bl',  label: 'Direkt-Ecke (unten)' }
+    };
+
+    function getUnitOuterId(unit) {
+      return unit.type === 'nested' ? unit.outer.id : unit.def.id;
+    }
+
+    function getUnitAnchors(placedUnit, side) {
+      const def = placedUnit.type === 'nested' ? placedUnit.outer : placedUnit.def;
+      const sc = placedUnit.type === 'nested' ? placedUnit.outerScale : placedUnit.scale;
+      const raw = side === 'left'
+        ? (def.leftAnchors || [def.inPort])
+        : (def.rightAnchors || [def.outPort]);
+      return raw.map(([lx, ly]) => ({
+        lx,
+        ly,
+        x: placedUnit.cx + lx * sc,
+        y: ly * sc
+      }));
+    }
+
+    /**
+     * Optisches Unterschneiden (Kerning) für komplementäre Schrägen bzw. Sicherheitsabstand bei l+f.
+     */
+    function getPairGapAdjustment(prevId, currId, scale) {
+      const key = `${prevId}+${currId}`;
+      switch (key) {
+        case 'r+d':
+        case 'd+r':
+          return -5.5 * scale; // Parallele Dreiecksschenkel greifen eng ineinander
+        case 'l+d':
+        case 'p+r':
+        case 'p+t':
+          return -4.5 * scale; // Komplementäre Freiräume nutzen
+        case 'l+f':
+          return 3.0 * scale;  // Klare Diagonale statt pf-Verwechslung
+        default:
+          return 0;
+      }
+    }
+
+    /**
+     * Wählt aus allen erlaubten Eck-/Tangenten-Ankern das kürzeste, möglichst horizontale Paar.
+     */
+    function chooseBestAnchors(prevPlaced, currPlaced) {
+      const prevId = getUnitOuterId(prevPlaced);
+      const currId = getUnitOuterId(currPlaced);
+
+      // Spezialfall r + f (Dorf, scharf): flache Verbindung von r-Spitze zu f-Oben-Links statt steilem Aufstrich
+      if (prevId === 'r' && currId === 'f') {
+        const scP = prevPlaced.scale;
+        const scC = currPlaced.scale;
+        return {
+          outPt: { x: prevPlaced.cx + 0, y: -7.5 * scP, lx: 0, ly: -7.5 },
+          inPt:  { x: currPlaced.cx - 8 * scC, y: -8 * scC, lx: -8, ly: -8 },
+          entryHint: 'tl'
+        };
+      }
+
+      const outs = getUnitAnchors(prevPlaced, 'right');
+      const ins = getUnitAnchors(currPlaced, 'left');
+
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const o of outs) {
+        for (const i of ins) {
+          const dx = i.x - o.x;
+          const dy = Math.abs(i.y - o.y);
+          // Bevorzugt echte Vorwärts-Verbindungen und minimiert Höhenunterschied (dy stark gewichtet)
+          const backPenalty = dx < -0.5 ? 25 : 0;
+          const dist = Math.hypot(dx, dy);
+          const score = dy * 3.2 + dist + backPenalty;
+          if (score < bestScore) {
+            bestScore = score;
+            best = { outPt: o, inPt: i };
+          }
+        }
+      }
+
+      let entryHint = null;
+      if (best) {
+        if (best.inPt.ly > 4 && best.inPt.lx < -4) entryHint = 'bl';
+        else if (best.inPt.ly < -4 && Math.abs(best.inPt.lx) < 2) entryHint = 'top';
+        else if (best.inPt.ly > 4 && Math.abs(best.inPt.lx) < 2) entryHint = 'bottom';
+        else if (best.inPt.ly < -4 && best.inPt.lx < -4) entryHint = 'tl';
+      }
+
+      return { ...best, entryHint };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 3. CLUSTER-LAYOUT (MEHRFACHSCHACHTELUNG, DIREKT-DOCK & SMART-ANKER)
+    // ----------------------------------------------------------------------------
+    function layoutConsonantBlock(ids, scale = 0.86) {
+      if (!ids || ids.length === 0) {
+        return {
+          svgMarkup: '',
+          animItems: [],
+          inPort: [0, 0],
+          outPort: [0, 0],
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0
+        };
+      }
+
+      // 1. Hohlform-Ketten (auch Mehrfachschachtelung wie b > s > t) zusammenfassen
+      const units = [];
+      let i = 0;
+      while (i < ids.length) {
+        const curr = CONSONANT_BY_ID[ids[i]];
+        if (!curr) {
+          i += 1;
+          continue;
+        }
+        if (curr.isContainer && i + 1 < ids.length && CONSONANT_BY_ID[ids[i + 1]]) {
+          const chain = [curr];
+          let j = i + 1;
+          while (j < ids.length && CONSONANT_BY_ID[ids[j]] && chain[chain.length - 1].isContainer) {
+            chain.push(CONSONANT_BY_ID[ids[j]]);
+            j += 1;
+          }
+          units.push({ type: 'nested', chain });
+          i = j;
+        } else {
+          units.push({ type: 'single', id: curr.id, def: curr });
+          i += 1;
+        }
+      }
+
+      // 2. Einheiten horizontal von links nach rechts anordnen
+      const gap = 4.5 * scale;
+      let cursorX = 0;
+      const placed = [];
+
+      units.forEach((u, idx) => {
+        const prevPlaced = idx > 0 ? placed[idx - 1] : null;
+        const prevUnit = idx > 0 ? units[idx - 1] : null;
+
+        if (u.type === 'nested') {
+          const depth = u.chain.length;
+          const scales = depth === 2
+            ? [scale * 1.34, scale * 0.56]
+            : depth === 3
+              ? [scale * 1.68, scale * 0.96, scale * 0.42]
+              : Array.from({ length: depth }, (_, k) => scale * (1.75 * Math.pow(0.55, k)));
+
+          const outer = u.chain[0];
+          const outerScale = scales[0];
+          const halfW = outer.halfW * outerScale;
+          const cx = cursorX + halfW;
+
+          placed.push({
+            type: 'nested',
+            chain: u.chain,
+            scales,
+            outer,
+            outerScale,
+            cx,
+            cy: 0,
+            halfW,
+            inPort: [cx + outer.inPort[0] * outerScale, outer.inPort[1] * outerScale],
+            outPort: [cx + outer.outPort[0] * outerScale, outer.outPort[1] * outerScale],
+            connMode: prevPlaced ? 'bridge' : 'start',
+            dockSpec: null,
+            sharedWithPrev: false
+          });
+          cursorX = cx + halfW + gap;
+        } else {
+          const halfW = u.def.halfW * scale;
+          let cx = cursorX + halfW;
+          let sharedWithPrev = false;
+          let connMode = prevPlaced ? 'bridge' : 'start';
+          let dockSpec = null;
+
+          if (prevPlaced && prevUnit) {
+            const pairKey = `${getUnitOuterId(prevPlaced)}+${u.def.id}`;
+            if (canShareVerticalStroke(prevUnit, u)) {
+              // Nur den Lückenabstand zurücknehmen, damit exakt der eine Vertikalstrich geteilt wird
+              cx = prevPlaced.cx + prevPlaced.halfW + halfW;
+              sharedWithPrev = true;
+              connMode = 'shared-vert';
+            } else if (prevPlaced.type === 'single' && DIRECT_DOCK_RULES[pairKey]) {
+              // Direkte Eck-zu-Eck-Verbindung ohne Zwischenstrich
+              dockSpec = DIRECT_DOCK_RULES[pairKey];
+              const dockX = prevPlaced.cx + dockSpec.prevAnchor[0] * prevPlaced.scale;
+              cx = dockX - dockSpec.currAnchor[0] * scale;
+              connMode = 'direct-dock';
+            } else {
+              const adj = getPairGapAdjustment(getUnitOuterId(prevPlaced), u.def.id, scale);
+              cx = cursorX + adj + halfW;
+            }
+          }
+
+          placed.push({
+            type: 'single',
+            def: u.def,
+            cx,
+            cy: 0,
+            scale,
+            halfW,
+            inPort: [cx + u.def.inPort[0] * scale, u.def.inPort[1] * scale],
+            outPort: [cx + u.def.outPort[0] * scale, u.def.outPort[1] * scale],
+            connMode,
+            dockSpec,
+            sharedWithPrev
+          });
+          cursorX = cx + halfW + gap;
+        }
+      });
+
+      let rawMinX = Infinity, rawMaxX = -Infinity;
+      placed.forEach(p => {
+        rawMinX = Math.min(rawMinX, p.cx - p.halfW);
+        rawMaxX = Math.max(rawMaxX, p.cx + p.halfW);
+      });
+      const offsetX = -((rawMinX + rawMaxX) / 2);
+
+      let svgMarkup = '';
+      const animItems = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+      placed.forEach((p, idx) => {
+        p.cx += offsetX;
+        p.inPort[0] += offsetX;
+        p.outPort[0] += offsetX;
+
+        let entryHint = null;
+
+        if (idx > 0) {
+          const prev = placed[idx - 1];
+          if (p.connMode === 'shared-vert') {
+            const sharedX = p.cx - p.halfW;
+            const sharedStartY = getSharedStartLocalY(p.def.id) * p.scale;
+            if (Math.abs(prev.outPort[1] - sharedStartY) > 0.2) {
+              const slidePath = `M ${prev.outPort[0].toFixed(2)} ${prev.outPort[1].toFixed(2)} L ${sharedX.toFixed(2)} ${sharedStartY.toFixed(2)}`;
+              animItems.push({ d: slidePath, isBridge: true });
+            }
+          } else if (p.connMode === 'direct-dock' && p.dockSpec) {
+            entryHint = p.dockSpec.entryHint;
+            const x1 = prev.cx + p.dockSpec.prevAnchor[0] * prev.scale;
+            const y1 = p.dockSpec.prevAnchor[1] * prev.scale;
+            const x2 = p.cx + p.dockSpec.currAnchor[0] * p.scale;
+            const y2 = p.dockSpec.currAnchor[1] * p.scale;
+            if (Math.hypot(x2 - x1, y2 - y1) > 0.15) {
+              const microPath = `M ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+              svgMarkup += `<path d="${microPath}" class="syll-bridge"/>`;
+              animItems.push({ d: microPath, isBridge: true });
+            }
+          } else {
+            const conn = chooseBestAnchors(prev, p);
+            entryHint = conn.entryHint;
+            const bridgePath = `M ${conn.outPt.x.toFixed(2)} ${conn.outPt.y.toFixed(2)} L ${conn.inPt.x.toFixed(2)} ${conn.inPt.y.toFixed(2)}`;
+            svgMarkup += `<path d="${bridgePath}" class="syll-bridge"/>`;
+            animItems.push({ d: bridgePath, isBridge: true });
+          }
+        }
+
+        if (p.type === 'nested') {
+          minX = Math.min(minX, p.cx - p.halfW);
+          maxX = Math.max(maxX, p.cx + p.halfW);
+          minY = Math.min(minY, -9.5 * p.outerScale);
+          maxY = Math.max(maxY, 9.5 * p.outerScale);
+
+          p.chain.forEach((itemDef, layerIdx) => {
+            const sc = p.scales[layerIdx];
+            svgMarkup += `
+              <g transform="translate(${p.cx.toFixed(2)}, 0) scale(${sc.toFixed(3)})">
+                ${getConsonantShapeSVG(itemDef.id, false)}
+              </g>
+            `;
+            animItems.push({
+              d: getConsonantTracePath(itemDef.id, false, null),
+              tx: p.cx, ty: 0, sc, isBridge: false
+            });
+          });
+        } else {
+          minX = Math.min(minX, p.cx - p.halfW);
+          maxX = Math.max(maxX, p.cx + p.halfW);
+          minY = Math.min(minY, -9.5 * p.scale);
+          maxY = Math.max(maxY, 9.5 * p.scale);
+
+          svgMarkup += `
+            <g transform="translate(${p.cx.toFixed(2)}, 0) scale(${p.scale.toFixed(3)})">
+              ${getConsonantShapeSVG(p.def.id, p.sharedWithPrev)}
+            </g>
+          `;
+          animItems.push({
+            d: getConsonantTracePath(p.def.id, p.sharedWithPrev, entryHint),
+            tx: p.cx, ty: 0, sc: p.scale, isBridge: false
+          });
+        }
+      });
+
+      return {
+        svgMarkup,
+        animItems,
+        inPort: placed[0].inPort,
+        outPort: placed[placed.length - 1].outPort,
+        left: minX,
+        right: maxX,
+        top: minY,
+        bottom: maxY
+      };
+    }
+
+    function shiftConsonantBlock(block, dx, dy) {
+      return {
+        svgMarkup: block.svgMarkup
+          ? `<g transform="translate(${dx.toFixed(2)}, ${dy.toFixed(2)})">${block.svgMarkup}</g>`
+          : '',
+        animItems: block.animItems.map(item => ({
+          ...item,
+          dx,
+          dy
+        })),
+        inPort: [block.inPort[0] + dx, block.inPort[1] + dy],
+        outPort: [block.outPort[0] + dx, block.outPort[1] + dy],
+        left: block.left + dx,
+        right: block.right + dx,
+        top: block.top + dy,
+        bottom: block.bottom + dy
+      };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. VOKAL-LINIEN-GENERATOR (0–3 MERKMALE + DEHNUNGSKREIS AM ENDPUNKT)
+    // ----------------------------------------------------------------------------
+    function renderVowelLine(vowelId, isLong, xStart, xEnd, yLine, direction = 'ltr') {
+      const vDef = VOWEL_BY_ID[vowelId] || VOWEL_BY_ID.e;
+      const isLtr = direction === 'ltr';
+      const rEnd = 3.3;
+
+      // Bei Dehnung endet der Vokalstrich exakt am Kreisrand, sodass der Kreis außen ansetzt
+      const lineEndX = isLong
+        ? (isLtr ? xEnd - 2 * rEnd : xEnd + 2 * rEnd)
+        : xEnd;
+
+      const minX = Math.min(xStart, lineEndX);
+      const maxX = Math.max(xStart, lineEndX);
+      const span = maxX - minX;
+
+      const animItems = [];
+      let svgMarkup = '';
+
+      // Haupt-Vokallinie in exakter Schreibrichtung
+      const mainLinePath = `M ${xStart.toFixed(2)} ${yLine.toFixed(2)} L ${lineEndX.toFixed(2)} ${yLine.toFixed(2)}`;
+      svgMarkup += `<line x1="${xStart.toFixed(2)}" y1="${yLine.toFixed(2)}" x2="${lineEndX.toFixed(2)}" y2="${yLine.toFixed(2)}" class="syll-vowel"/>`;
+      animItems.push({ d: mainLinePath, isVowel: true });
+
+      // Ausprägungen entlang der tatsächlichen Vokallinie verteilen (0–3 Merkmale)
+      const feats = vDef.features || [];
+      if (feats.length > 0) {
+        const pad = Math.min(7, span * 0.24);
+        const usableMin = minX + pad;
+        const usableMax = maxX - pad;
+        const usableSpan = Math.max(4, usableMax - usableMin);
+
+        feats.forEach((f, idx) => {
+          const frac = feats.length === 1 ? 0.5 : (idx + 0.5) / feats.length;
+          // In Schreibrichtung platzieren
+          const fx = isLtr
+            ? usableMin + frac * usableSpan
+            : usableMax - frac * usableSpan;
+
+          if (f.kind === 'tick') {
+            const y2 = f.pos === 'top' ? yLine - 6.8 : yLine + 6.8;
+            const tickD = `M ${fx.toFixed(2)} ${yLine.toFixed(2)} L ${fx.toFixed(2)} ${y2.toFixed(2)}`;
+            svgMarkup += `<line x1="${fx.toFixed(2)}" y1="${yLine.toFixed(2)}" x2="${fx.toFixed(2)}" y2="${y2.toFixed(2)}" class="syll-vowel"/>`;
+            animItems.push({ d: tickD, isVowel: true });
+          } else if (f.kind === 'circle') {
+            const r = 3.2;
+            const cy = f.pos === 'top' ? yLine - r : yLine + r;
+            const circD = `M ${(fx - r).toFixed(2)} ${cy.toFixed(2)} A ${r} ${r} 0 1 1 ${(fx + r).toFixed(2)} ${cy.toFixed(2)} A ${r} ${r} 0 1 1 ${(fx - r).toFixed(2)} ${cy.toFixed(2)}`;
+            svgMarkup += `<circle cx="${fx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" class="syll-vowel"/>`;
+            animItems.push({ d: circD, isVowel: true });
+          }
+        });
+      }
+
+      // Dehnung (#12): kleiner offener Kreis tangential am Ende des Vokalstrichs
+      if (isLong) {
+        const cxEnd = isLtr ? lineEndX + rEnd : lineEndX - rEnd;
+        const endD = isLtr
+          ? `M ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 1 ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 1 ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)}`
+          : `M ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 0 ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 0 ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)}`;
+        svgMarkup += `<circle cx="${cxEnd.toFixed(2)}" cy="${yLine.toFixed(2)}" r="${rEnd}" class="syll-vowel"/>`;
+        animItems.push({ d: endD, isVowel: true });
+      }
+
+      return { svgMarkup, animItems };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. VOLLSTÄNDIGER SILBENBLOCK-RENDERER (VOKALEBENE VS. KOMPAKT-Z-BLOCK)
+    // ----------------------------------------------------------------------------
+    function renderSyllableSVG(syl, options = {}) {
+      const {
+        nibWidth = 2.5,
+        showGuides = false,
+        isInspector = false,
+        monochrome = false,
+        uid = ''
+      } = options;
+
+      const vowelCol = monochrome ? '#181715' : '#C84B31';
+      const turnCol = monochrome ? '#181715' : '#5E5A52';
+      const guideVowelCol = monochrome ? '#181715' : '#C84B31';
+      const guidePlaneCol = monochrome ? '#181715' : '#2E5A58';
+
+      const hasOnset = syl.onset.length > 0;
+      const hasCoda = syl.coda.length > 0;
+      const isZFlow = hasOnset && hasCoda;
+
+      const animSequence = [];
+      let contentMarkup = '';
+      let minX = 12, maxX = 88, minY = 12, maxY = 88;
+
+      if (!isZFlow) {
+        // ========================================================================
+        // MODUS A: VOKALEBENE (CV, VC oder V) — stufenloser Übergang L -> R
+        // ========================================================================
+        const midY = 50;
+        const vSpan = syl.isLong ? 38 : 28;
+
+        if (hasOnset && !hasCoda) {
+          // CV: Anlaut wird vertikal so geschoben, dass outPort.y === midY (stufenlos!)
+          const rawOnset = layoutConsonantBlock(syl.onset, 0.92);
+          const dy = midY - rawOnset.outPort[1];
+          const onset = shiftConsonantBlock(rawOnset, 0, dy);
+
+          const vStart = onset.outPort[0];
+          const vEnd = vStart + vSpan;
+          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+
+          contentMarkup = `
+            <g class="syll-consonant">${onset.svgMarkup}</g>
+            <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
+          `;
+          animSequence.push(...onset.animItems, ...vowel.animItems);
+
+          minX = Math.min(onset.left, vStart);
+          maxX = Math.max(onset.right, vEnd + (syl.isLong ? 2 : 0));
+          minY = Math.min(onset.top, midY - 11);
+          maxY = Math.max(onset.bottom, midY + 11);
+        } else if (!hasOnset && hasCoda) {
+          // VC: Vokallinie läuft auf midY direkt in coda.inPort (inPort.y === midY)!
+          const rawCoda = layoutConsonantBlock(syl.coda, 0.92);
+          const dy = midY - rawCoda.inPort[1];
+          const coda = shiftConsonantBlock(rawCoda, 0, dy);
+
+          const vEnd = coda.inPort[0];
+          const vStart = vEnd - vSpan;
+          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+
+          contentMarkup = `
+            <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
+            <g class="syll-consonant">${coda.svgMarkup}</g>
+          `;
+          animSequence.push(...vowel.animItems, ...coda.animItems);
+
+          minX = Math.min(vStart, coda.left);
+          maxX = Math.max(vEnd, coda.right);
+          minY = Math.min(coda.top, midY - 11);
+          maxY = Math.max(coda.bottom, midY + 11);
+        } else {
+          // V: Reiner Vokal auf midY
+          const vStart = 50 - vSpan / 2;
+          const vEnd = 50 + vSpan / 2;
+          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+
+          contentMarkup = `<g stroke="${vowelCol}">${vowel.svgMarkup}</g>`;
+          animSequence.push(...vowel.animItems);
+
+          minX = vStart;
+          maxX = vEnd + (syl.isLong ? 2 : 0);
+          minY = midY - 12;
+          maxY = midY + 12;
+        }
+      } else {
+        // ========================================================================
+        // MODUS B: KOMPAKT-Z-BLOCK (CVC) — Oben L->R, Mitte R->L, Unten L->R
+        // ========================================================================
+        const topY = 25;
+        const midY = 50;
+        const botY = 75;
+
+        const onset = shiftConsonantBlock(layoutConsonantBlock(syl.onset, 0.84), 50, topY);
+        const coda = shiftConsonantBlock(layoutConsonantBlock(syl.coda, 0.84), 50, botY);
+
+        // Kompakte horizontale Vokalspanne dicht an Anlaut- und Auslautkanten
+        const minSpan = syl.isLong ? 38 : 28;
+        const naturalLeft = Math.min(onset.left, coda.left, onset.outPort[0] - 12, coda.inPort[0] - 4);
+        const naturalRight = Math.max(onset.right, coda.right, onset.outPort[0] + 4, coda.inPort[0] + 12);
+
+        let vLeft = naturalLeft - 2;
+        let vRight = naturalRight + 2;
+        if (vRight - vLeft < minSpan) {
+          const midX = (vLeft + vRight) / 2;
+          vLeft = midX - minSpan / 2;
+          vRight = midX + minSpan / 2;
+        }
+
+        // 1. Oben: Anlaut (L -> R)
+        animSequence.push(...onset.animItems);
+
+        // 2. Kompakte Rechts-Umkehrkurve von onset.outPort zu (vRight, midY)
+        const ox = onset.outPort[0];
+        const oy = onset.outPort[1];
+        const rightCurveBulge = Math.max(vRight + 6, ox + 7);
+        const rightTurnD = `M ${ox.toFixed(2)} ${oy.toFixed(2)} C ${rightCurveBulge.toFixed(2)} ${oy.toFixed(2)}, ${rightCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${vRight.toFixed(2)} ${midY.toFixed(2)}`;
+        animSequence.push({ d: rightTurnD, isTurn: true });
+
+        // 3. Mitte: Horizontaler Vokal (R -> L, also von vRight nach vLeft!)
+        const vowel = renderVowelLine(syl.vowel, syl.isLong, vRight, vLeft, midY, 'rtl');
+        animSequence.push(...vowel.animItems);
+
+        // 4. Kompakte Links-Umkehrkurve von (vLeft, midY) zu coda.inPort
+        const cx = coda.inPort[0];
+        const cy = coda.inPort[1];
+        const leftCurveBulge = Math.min(vLeft - 6, cx - 7);
+        const leftTurnD = `M ${vLeft.toFixed(2)} ${midY.toFixed(2)} C ${leftCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${leftCurveBulge.toFixed(2)} ${cy.toFixed(2)}, ${cx.toFixed(2)} ${cy.toFixed(2)}`;
+        animSequence.push({ d: leftTurnD, isTurn: true });
+
+        // 5. Unten: Auslaut (L -> R)
+        animSequence.push(...coda.animItems);
+
+        contentMarkup = `
+          <g class="syll-consonant">${onset.svgMarkup}</g>
+          <path d="${rightTurnD}" stroke="${turnCol}" stroke-width="${(nibWidth * 0.82).toFixed(2)}"/>
+          <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
+          <path d="${leftTurnD}" stroke="${turnCol}" stroke-width="${(nibWidth * 0.82).toFixed(2)}"/>
+          <g class="syll-consonant">${coda.svgMarkup}</g>
+        `;
+
+        minX = Math.min(onset.left, coda.left, leftCurveBulge - 1, vLeft - (syl.isLong ? 2 : 0));
+        maxX = Math.max(onset.right, coda.right, rightCurveBulge + 1);
+        minY = Math.min(onset.top, 12);
+        maxY = Math.max(coda.bottom, 88);
+      }
+
+      // Dynamisches Zentrieren der Figur im 100x100 (bzw. 120x100) Koordinatenfeld
+      const rawW = Math.max(36, maxX - minX + 16);
+      const rawH = Math.max(36, maxY - minY + 16);
+      const vbW = isInspector ? 120 : Math.ceil(rawW);
+      const vbH = isInspector ? 100 : Math.max(76, Math.ceil(rawH));
+
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+      const shiftX = vbW / 2 - centerX;
+      const shiftY = vbH / 2 - centerY;
+
+      // Optionale kalligrafische Schreiblinien
+      let guidesMarkup = '';
+      if (showGuides) {
+        const yMidGuide = 50 + shiftY;
+        if (isZFlow) {
+          const yTopGuide = 25 + shiftY;
+          const yBotGuide = 75 + shiftY;
+          guidesMarkup = `
+            <line x1="4" y1="${yTopGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yTopGuide.toFixed(1)}" stroke="#D6D1C6" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
+            <line x1="4" y1="${yMidGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yMidGuide.toFixed(1)}" stroke="${guideVowelCol}" stroke-opacity="${monochrome ? '0.2' : '0.28'}" stroke-width="0.9"/>
+            <line x1="4" y1="${yBotGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yBotGuide.toFixed(1)}" stroke="#D6D1C6" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
+          `;
+        } else {
+          guidesMarkup = `
+            <line x1="4" y1="${yMidGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yMidGuide.toFixed(1)}" stroke="${guidePlaneCol}" stroke-opacity="${monochrome ? '0.2' : '0.3'}" stroke-width="0.9"/>
+          `;
+        }
+      }
+
+      // Versteckte Animations-Pfade im selben Koordinatensystem vorbereiten
+      const animPathsMarkup = animSequence.map((item, idx) => {
+        const strokeCol = item.isVowel ? vowelCol : item.isTurn ? turnCol : '#181715';
+        const sw = item.isTurn ? nibWidth * 0.82 : nibWidth;
+        const transformAttr = item.tx !== undefined
+          ? `transform="translate(${(item.tx + (item.dx || 0)).toFixed(2)}, ${(item.ty + (item.dy || 0)).toFixed(2)}) scale(${item.sc.toFixed(3)})"`
+          : (item.dx !== undefined ? `transform="translate(${item.dx.toFixed(2)}, ${item.dy.toFixed(2)})"` : '');
+        return `<path data-anim-step="${idx}" d="${item.d}" ${transformAttr} fill="none" stroke="${strokeCol}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0"/>`;
+      }).join('');
+
+      const svgIdAttr = uid ? `id="${uid}"` : '';
+
+      return `
+        <svg ${svgIdAttr} viewBox="0 0 ${vbW} ${vbH}" data-vb-w="${vbW}" data-vb-h="${vbH}" class="h-full w-auto max-w-full block overflow-visible" aria-label="Silbe ${escapeHtml(syl.raw)}">
+          ${guidesMarkup}
+          <g class="syll-static-layer" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})" fill="none" stroke="#181715" stroke-width="${nibWidth}" stroke-linecap="round" stroke-linejoin="round">
+            ${contentMarkup}
+          </g>
+          <g class="syll-anim-layer" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})">
+            ${animPathsMarkup}
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 6. FEDER-ANIMATION (ZEICHNET STRICH FÜR STRICH IN SCHREIBRICHTUNG)
+     * ============================================================================
+     */
+    let activeAnimCancel = null;
+
+    function animateSvgSequence(svgEl, onComplete) {
+      if (!svgEl) {
+        if (onComplete) onComplete();
+        return () => {};
+      }
+      const staticLayer = svgEl.querySelector('.syll-static-layer');
+      const animPaths = Array.from(svgEl.querySelectorAll('.syll-anim-layer path'));
+      if (!staticLayer || animPaths.length === 0) {
+        if (onComplete) onComplete();
+        return () => {};
+      }
+
+      let cancelled = false;
+      staticLayer.style.opacity = '0.12';
+
+      animPaths.forEach(p => {
+        const len = p.getTotalLength ? p.getTotalLength() : 24;
+        p.style.strokeDasharray = `${len}`;
+        p.style.strokeDashoffset = `${len}`;
+        p.setAttribute('opacity', '1');
+      });
+
+      let step = 0;
+      const stepDuration = 115;
+
+      function runNextStep() {
+        if (cancelled) return;
+        if (step >= animPaths.length) {
+          staticLayer.style.opacity = '1';
+          animPaths.forEach(p => p.setAttribute('opacity', '0'));
+          if (onComplete) onComplete();
+          return;
+        }
+
+        const path = animPaths[step];
+        const start = performance.now();
+        const len = path.getTotalLength ? path.getTotalLength() : 24;
+
+        function tick(now) {
+          if (cancelled) return;
+          const t = Math.min(1, (now - start) / stepDuration);
+          const eased = 1 - Math.pow(1 - t, 2);
+          path.style.strokeDashoffset = `${(len * (1 - eased)).toFixed(2)}`;
+          if (t < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            step += 1;
+            runNextStep();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      runNextStep();
+
+      return () => {
+        cancelled = true;
+        staticLayer.style.opacity = '1';
+        animPaths.forEach(p => p.setAttribute('opacity', '0'));
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 7. DEUTSCHE SILBENTRENNUNG & PHONETISCHE ANALYSE
+     * ============================================================================
+     */
+    const KNOWN_WORDS = {
+      'die': ['die'],
+      'kinder': ['kin', 'der'],
+      'lesen': ['le', 'sen'],
+      'stumpf': ['stumpf'],
+      'in': ['in'],
+      'der': ['der'],
+      'neuen': ['neu', 'en'],
+      'bibliothek': ['bi', 'bli', 'o', 'thek'],
+      'bücher': ['bü', 'cher'],
+      'ihrer': ['ih', 'rer'],
+      'lehrer': ['leh', 'rer'],
+      'über': ['ü', 'ber'],
+      'kind': ['kind'],
+      'wald': ['wald'],
+      'stein': ['stein'],
+      'herbst': ['herbst'],
+      'schmetterling': ['schmet', 'ter', 'ling'],
+      'schmetterlinge': ['schmet', 'ter', 'ling', 'e'],
+      'singen': ['sing', 'en'],
+      'finger': ['fing', 'er'],
+      'danke': ['dank', 'e'],
+      'klein': ['klein'],
+      'groß': ['groß'],
+      'durch': ['durch'],
+      'milch': ['milch'],
+      'furcht': ['furcht'],
+      'nacht': ['nacht'],
+      'platz': ['platz'],
+      'preis': ['preis'],
+      'drei': ['drei'],
+      'bunt': ['bunt'],
+      'freundschaft': ['freund', 'schaft'],
+      'pflanze': ['pflan', 'ze'],
+      'krank': ['krank'],
+      'spitze': ['spit', 'ze'],
+      'zukunft': ['zu', 'kunft'],
+      'vögel': ['vö', 'gel'],
+      'bäume': ['bäu', 'me'],
+      'donaudampfschifffahrtsgesellschaft': ['do', 'nau', 'dampf', 'schiff', 'fahrts', 'ge', 'sell', 'schaft'],
+      'auge': ['au', 'ge'],
+      'erde': ['er', 'de'],
+      'sprache': ['spra', 'che'],
+      'quer': ['quer'],
+      'quelle': ['quel', 'le'],
+    };
+
+    const VOWEL_CHARS = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü', 'y']);
+    function isVowelChar(ch) {
+      return VOWEL_CHARS.has(ch.toLowerCase());
+    }
+
+    function preserveOriginalCase(original, lowerParts) {
+      let cursor = 0;
+      return lowerParts.map(part => {
+        const slice = original.slice(cursor, cursor + part.length);
+        cursor += part.length;
+        return slice || part;
+      });
+    }
+
+    function splitGermanWordIntoSyllables(word) {
+      const clean = word.trim();
+      if (!clean) return [];
+      const lower = clean.toLowerCase();
+
+      if (KNOWN_WORDS[lower]) {
+        return preserveOriginalCase(clean, KNOWN_WORDS[lower]);
+      }
+
+      const suffixes = ['schaft', 'heit', 'keit', 'ung', 'lich', 'isch', 'chen', 'lein', 'bar', 'sam', 'los', 'tum'];
+      for (const suf of suffixes) {
+        if (lower.length > suf.length + 2 && lower.endsWith(suf)) {
+          return [
+            ...splitGermanWordIntoSyllables(clean.slice(0, clean.length - suf.length)),
+            clean.slice(clean.length - suf.length)
+          ];
+        }
+      }
+
+      const prefixes = ['zusammen', 'zurück', 'unter', 'über', 'durch', 'nach', 'auf', 'aus', 'ein', 'vor', 'mit', 'ver', 'zer', 'ent', 'emp', 'ge', 'be', 'er', 'un', 'ab', 'an', 'um', 'zu'];
+      for (const pre of prefixes) {
+        if (lower.startsWith(pre) && lower.length > pre.length + 2) {
+          const rest = lower.slice(pre.length);
+          if ([...rest].some(isVowelChar)) {
+            return [clean.slice(0, pre.length), ...splitGermanWordIntoSyllables(clean.slice(pre.length))];
+          }
+        }
+      }
+
+      const nuclei = [];
+      let i = 0;
+      while (i < lower.length) {
+        if (lower[i] === 'q' && lower[i + 1] === 'u') {
+          i += 2;
+          continue;
+        }
+        if (isVowelChar(lower[i])) {
+          const start = i;
+          const two = lower.slice(i, i + 2);
+          if (['ei', 'ai', 'ey', 'ay', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo'].includes(two)) {
+            i += 2;
+          } else {
+            i += 1;
+          }
+          if (lower[i] === 'h' && (i + 1 >= lower.length || !isVowelChar(lower[i + 1]))) {
+            i += 1;
+          }
+          nuclei.push({ start, end: i });
+        } else {
+          i++;
+        }
+      }
+
+      if (nuclei.length <= 1) return [clean];
+
+      const validOnsets = new Set([
+        'schl', 'schm', 'schn', 'schp', 'schr', 'scht', 'schw', 'spr', 'str', 'pfl', 'pfr',
+        'sch', 'ch', 'qu', 'ph', 'th', 'pf', 'sp', 'st',
+        'bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kn', 'kr', 'pl', 'pr', 'sk', 'sl', 'sm', 'tr', 'zw'
+      ]);
+
+      const splitPoints = [0];
+      for (let n = 0; n < nuclei.length - 1; n++) {
+        const cStart = nuclei[n].end;
+        const cEnd = nuclei[n + 1].start;
+        const cluster = lower.slice(cStart, cEnd);
+
+        if (cluster.length <= 1) {
+          splitPoints.push(cStart);
+        } else if (cluster.startsWith('ng') || cluster.startsWith('nk')) {
+          // ng und nk bleiben konsequent ungetrennt in der Vorsilbe (ng-e, nk-e, läng-ste, dunk-le)
+          splitPoints.push(cStart + 2);
+        } else if (cluster === 'ck' || cluster === 'tz') {
+          splitPoints.push(cEnd);
+        } else {
+          let chosenSplit = cEnd - 1;
+          for (let k = 0; k < cluster.length; k++) {
+            if (validOnsets.has(cluster.slice(k))) {
+              chosenSplit = cStart + k;
+              break;
+            }
+          }
+          splitPoints.push(chosenSplit);
+        }
+      }
+      splitPoints.push(clean.length);
+
+      const syllables = [];
+      for (let s = 0; s < splitPoints.length - 1; s++) {
+        const part = clean.slice(splitPoints[s], splitPoints[s + 1]);
+        if (part) syllables.push(part);
+      }
+      return syllables;
+    }
+
+    function analyzeSyllable(rawSyllable) {
+      const s = rawSyllable.toLowerCase();
+      const notes = [];
+
+      let vStart = -1;
+      let vEnd = -1;
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === 'q' && s[i + 1] === 'u') {
+          i++;
+          continue;
+        }
+        if (isVowelChar(s[i])) {
+          vStart = i;
+          const two = s.slice(i, i + 2);
+          if (['ei', 'ai', 'ey', 'ay', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo'].includes(two)) {
+            vEnd = i + 2;
+          } else {
+            vEnd = i + 1;
+          }
+          if (s[vEnd] === 'h' && (vEnd + 1 >= s.length || !isVowelChar(s[vEnd + 1]))) {
+            vEnd += 1;
+          }
+          break;
+        }
+      }
+
+      if (vStart === -1) {
+        return {
+          raw: rawSyllable,
+          onset: parseConsonants(s, true, notes),
+          vowel: 'e',
+          isLong: false,
+          coda: [],
+          flowType: 'plane',
+          notes: ['Konsonantisches Kürzel']
+        };
+      }
+
+      const rawOnset = s.slice(0, vStart);
+      const rawVowel = s.slice(vStart, vEnd);
+      const rawCoda = s.slice(vEnd);
+
+      const onset = parseConsonants(rawOnset, true, notes);
+      const { vowel, isLong } = parseVowel(rawVowel, notes);
+      const coda = parseConsonants(rawCoda, false, notes);
+
+      const hasOnset = onset.length > 0;
+      const hasCoda = coda.length > 0;
+      const flowType = hasOnset && hasCoda ? 'z-flow' : 'plane';
+
+      if (flowType === 'plane') {
+        notes.push('Vokalebene (L → R): stufenloser Übergang auf y = 50');
+      } else {
+        notes.push('Kompakt-Z-Block (CVC): Anlaut L→R · Vokal R→L · Auslaut L→R');
+      }
+
+      return {
+        raw: rawSyllable,
+        onset,
+        vowel,
+        isLong,
+        coda,
+        flowType,
+        notes
+      };
+    }
+
+    function parseVowel(v, notes) {
+      switch (v) {
+        case 'ie': case 'ih': case 'ieh':
+          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von i');
+          return { vowel: 'i', isLong: true };
+        case 'i': case 'y':
+          return { vowel: 'i', isLong: false };
+        case 'ee': case 'eh':
+          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von e');
+          return { vowel: 'e', isLong: true };
+        case 'e':
+          return { vowel: 'e', isLong: false };
+        case 'äh':
+          notes.push('Umlaut ä (a + ○ oben) + Dehnung (#12)');
+          return { vowel: 'ä', isLong: true };
+        case 'ä':
+          notes.push('Konsistenter Umlaut: Basis a + ○ oben');
+          return { vowel: 'ä', isLong: false };
+        case 'ei': case 'ai': case 'ey': case 'ay':
+          return { vowel: 'ei', isLong: false };
+        case 'eu': case 'äu':
+          notes.push('Konsistenter Umlaut: Basis au + ○ oben');
+          return { vowel: 'eu', isLong: false };
+        case 'aa': case 'ah':
+          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von a');
+          return { vowel: 'a', isLong: true };
+        case 'a':
+          return { vowel: 'a', isLong: false };
+        case 'oo': case 'oh':
+          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von o');
+          return { vowel: 'o', isLong: true };
+        case 'o':
+          return { vowel: 'o', isLong: false };
+        case 'uh':
+          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von u');
+          return { vowel: 'u', isLong: true };
+        case 'u':
+          return { vowel: 'u', isLong: false };
+        case 'öh':
+          notes.push('Umlaut ö (o + ○ oben) + Dehnung (#12)');
+          return { vowel: 'ö', isLong: true };
+        case 'ö':
+          notes.push('Konsistenter Umlaut: Basis o + ○ oben');
+          return { vowel: 'ö', isLong: false };
+        case 'üh':
+          notes.push('Umlaut ü (u + ○ oben) + Dehnung (#12)');
+          return { vowel: 'ü', isLong: true };
+        case 'ü':
+          notes.push('Konsistenter Umlaut: Basis u + ○ oben');
+          return { vowel: 'ü', isLong: false };
+        case 'au':
+          return { vowel: 'au', isLong: false };
+        default:
+          return { vowel: 'e', isLong: false };
+      }
+    }
+
+    function parseConsonants(str, isOnset, notes) {
+      if (!str) return [];
+      const res = [];
+      let i = 0;
+
+      while (i < str.length) {
+        const rem = str.slice(i);
+
+        if (rem.startsWith('sch')) {
+          res.push('sch');
+          i += 3;
+          continue;
+        }
+        if (rem.startsWith('chs')) {
+          res.push('k', 's');
+          i += 3;
+          continue;
+        }
+
+        const two = rem.slice(0, 2);
+        if (two === 'ch') { res.push('ch'); i += 2; continue; }
+        if (two === 'ng') { res.push('ng'); i += 2; continue; }
+        if (two === 'nk') { res.push('nk'); i += 2; continue; }
+        if (two === 'pf') { res.push('pf'); i += 2; continue; }
+        if (two === 'st' && isOnset && i === 0) { res.push('st'); i += 2; continue; }
+        if (two === 'sp' && isOnset && i === 0) { res.push('sp'); i += 2; continue; }
+        if (two === 'qu') { res.push('qu'); i += 2; continue; }
+        if (two === 'ck') { res.push('k');  i += 2; continue; }
+        if (two === 'tz') { res.push('z');  i += 2; continue; }
+        if (two === 'ph') { res.push('f');  i += 2; continue; }
+        if (two === 'th') { res.push('t');  i += 2; continue; }
+        if (two === 'dt') { res.push('t');  i += 2; continue; }
+
+        if (rem.length >= 2 && rem[0] === rem[1]) {
+          const single = mapSingleConsonant(rem[0]);
+          if (single) {
+            res.push(single);
+            i += 2;
+            continue;
+          }
+        }
+
+        const ch = rem[0];
+        if (ch === 'x') {
+          res.push('k', 's');
+          i += 1;
+          continue;
+        }
+        const mapped = mapSingleConsonant(ch);
+        if (mapped) {
+          res.push(mapped);
+        }
+        i += 1;
+      }
+
+      // Hinweis auf Einfach-/Mehrfachschachtelung oder gemeinsame Vertikalstriche ergänzen
+      let idxNote = 0;
+      while (idxNote < res.length) {
+        const c1 = CONSONANT_BY_ID[res[idxNote]];
+        if (c1 && c1.isContainer && idxNote + 1 < res.length && CONSONANT_BY_ID[res[idxNote + 1]]) {
+          const chain = [c1];
+          let j = idxNote + 1;
+          while (j < res.length && CONSONANT_BY_ID[res[j]] && chain[chain.length - 1].isContainer) {
+            chain.push(CONSONANT_BY_ID[res[j]]);
+            j += 1;
+          }
+          if (chain.length >= 3) {
+            notes.push(`Mehrfachschachtelung: ${chain.slice().reverse().map(c => c.label).join(' in ')}`);
+          } else {
+            notes.push(`Hohlform-Schachtelung: ${chain[1].label} in ${chain[0].label}`);
+          }
+          idxNote = j;
+          continue;
+        }
+        if (idxNote > 0) {
+          const prevC = CONSONANT_BY_ID[res[idxNote - 1]];
+          const pairKey = prevC && c1 ? `${prevC.id}+${c1.id}` : '';
+          if (prevC && c1 && prevC.rightVert && c1.leftVert) {
+            notes.push(`Geteilter Einzelstrich: ${prevC.label} + ${c1.label}`);
+          } else if (DIRECT_DOCK_RULES[pairKey]) {
+            notes.push(`${DIRECT_DOCK_RULES[pairKey].label}: ${prevC.label} + ${c1.label}`);
+          }
+        }
+        idxNote += 1;
+      }
+
+      return res;
+    }
+
+    function mapSingleConsonant(ch) {
+      switch (ch) {
+        case 'p': return 'p';
+        case 'b': return 'b';
+        case 'm': return 'm';
+        case 'f': case 'v': return 'f';
+        case 'w': return 'w';
+        case 't': return 't';
+        case 'd': return 'd';
+        case 'n': return 'n';
+        case 's': case 'ß': return 's';
+        case 'z': case 'c': return 'z';
+        case 'k': return 'k';
+        case 'g': return 'g';
+        case 'h': return 'h';
+        case 'l': return 'l';
+        case 'r': return 'r';
+        case 'j': return 'j';
+        default: return null;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 8. APPLIKATIONSZUSTAND & UI-RENDERING
+     * ============================================================================
+     */
+    const state = {
+      text: 'Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge.',
+      lang: 'de', // 'de' | 'en'
+      nib: 'regular', // 'fine' | 'regular' | 'bold'
+      showGuides: true,
+      showLabels: true,
+      showColors: true,
+      selectedWordIdx: 0,
+      selectedSyllableIdx: 0,
+      catalogFilter: null, // { type: 'vowel'|'consonant', id: string, label: string, num: string } | null
+      parsedItems: []
+    };
+
+    // ----------------------------------------------------------------------------
+    // 8B. UI-ÜBERSETZUNGEN (DE / EN)
+    // ----------------------------------------------------------------------------
+    const I18N = {
+      de: {
+        badgeTop: 'SILBENFLUSS-36 · HOHLFORM-KURSIV',
+        badgeSub: '12 Konsistente Horizontal-Vokale · 24 Hohlform-Konsonanten',
+        headerDesc: 'Kompaktes Linien- und Hohlformsystem: Umlaute tragen konsequent genau einen Kreis (<span class="font-mono text-vermilion font-medium">○</span>) auf der Oberseite, Vokale setzen auf der Vokalebene ohne Stufe an, und gemeinsame Striche verschmelzen nahtlos.',
+        legendPlane: 'Vokalebene',
+        legendZ: 'Kompakt-Z-Block',
+        editorLabel: 'Deutscher Eingabetext (Live-Silbenfluss)',
+        editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein …',
+        btnPlayAll: 'Schreibfluss animieren',
+        btnExportPdf: 'PDF-Export',
+        btnExportPdfBusy: 'Erstelle PDF …',
+        btnExportPdfTitle: 'Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)',
+        btnCopyFormula: 'Silbenformel kopieren',
+        btnClear: 'Leeren',
+        presetsLabel: 'Presets:',
+        presetSample: 'Probesatz',
+        statLatinLabel: 'Lateinische Zeichen',
+        noSpaceShort: 'o. Lz.',
+        wordsShort: 'W.',
+        statBlocksLabel: 'Silbenfluss-Blöcke',
+        singleStrokes: 'Einzelzüge',
+        statPlaneLabel: 'Vokalebene',
+        statZLabel: 'Z-Fluss',
+        statCompressionLabel: 'Kompression',
+        nibLabel: 'Federstärke:',
+        nibFine: 'Fein',
+        nibRegular: 'Mittel',
+        nibBold: 'Kräftig',
+        toggleGuides: 'Schreiblinien',
+        toggleLabels: 'Silbentext',
+        toggleColors: 'Farben',
+        canvasHeading: 'Kalligrafisches Satzbild',
+        clearFilter: 'Aufheben',
+        inspectorHeading: 'Silben-Inspektor',
+        catalogEyebrow: 'Vollständiges Zeicheninventar (#01 – #36 · Konsistente Vokale & Hohlformen)',
+        catalogHeading: '36-Zeichen-Referenzkatalog',
+        catalogDesc: 'Alle 12 Horizontal-Vokale (mit einheitlichem Umlaut-Kreis ○ oben und Dehnungskreis am Endpunkt) sowie alle 24 Hohlform-Konsonanten ohne Innenlinien. Klicke auf ein Zeichen, um alle Vorkommen im Text hervorzuheben.',
+        resetHighlight: 'Hervorhebung zurücksetzen',
+        footerLeft: 'SILBENFLUSS-36 // Konsistente Vokale & Hohlform-Kursiv',
+        footerRight: 'Vokalebene (CV · VC · V) vs. Kompakt-Z-Block (CVC)',
+        emptyCanvas: 'Gib oben einen deutschen Text ein, um den Silbenfluss zu erzeugen.',
+        emptyInspector: 'Keine Silbe ausgewählt.',
+        wordLabel: 'Wort',
+        syllableLabel: 'Silbe',
+        openInInspector: 'im Inspektor öffnen',
+        replayStroke: 'Strichverlauf abspielen',
+        flowPlaneBadge: 'Vokalebene · Direktzug L → R',
+        flowZBadge: 'Kompakt-Z-Block · L→R / R→L / L→R',
+        secOnset: '1. Anfangskonsonanten (L → R)',
+        secVowel: '2. Horizontaler Vokal',
+        secCoda: '3. Abschlusskonsonanten (L → R)',
+        noOnset: 'Kein Anlaut (direkter Vokalstart)',
+        noCoda: 'Kein Auslaut (offene Silbe)',
+        longSuffix: '+ #12 Dehnung (○ am Endpunkt)',
+        containerTag: 'Hohlform',
+        catVowels: 'Horizontal-Vokale (#01 – #12 · Einheitlicher Umlaut-Kreis ○ oben & Dehnung am Endpunkt)',
+        catTriangles: 'Dreiecke (#13 – #16 · Ecke-zu-Ecke-Anschluss)',
+        catDiamonds: 'Zischlaut-Rauten (#17 – #19 · sch, st, sp)',
+        catSquares: 'Quadrate, U-Formen & Kreuz (#20 – #23)',
+        catHooks: 'Rechte Winkel (#24 – #26 · geteilte Vertikalstriche)',
+        catArcs: 'Halbkreise (#27 – #29 · ng, nk, qu)',
+        catOvals: 'Kreise & Ellipsen (#30 – #32 · s, w, h)',
+        catAngles: 'Spitze Diagonalwinkel (#33 – #36 · k, g, r, j)',
+        toastCopied: 'Silbenfluss-Formel kopiert',
+        toastCopyFailed: 'Kopieren fehlgeschlagen',
+        toastEnterText: 'Bitte zuerst Text eingeben',
+        toastPdfLoading: 'PDF-Bibliothek wird noch geladen …',
+        toastPdfDoneColor: 'PDF exportiert (farbig, ohne Text)',
+        toastPdfDoneMono: 'PDF exportiert (schwarz-weiß, ohne Text)',
+        toastPdfFailed: 'PDF-Export fehlgeschlagen'
+      },
+      en: {
+        badgeTop: 'SILBENFLUSS-36 · HOLLOW-FORM CURSIVE',
+        badgeSub: '12 Consistent Horizontal Vowels · 24 Hollow-Form Consonants',
+        headerDesc: 'Compact line & hollow-form script for German: umlauts consistently add a single open circle (<span class="font-mono text-vermilion font-medium">○</span>) on top, vowel-plane syllables connect seamlessly without steps, and matching vertical strokes merge.',
+        legendPlane: 'Vowel plane',
+        legendZ: 'Compact Z-block',
+        editorLabel: 'German Input Text (Live Syllable Flow)',
+        editorPlaceholder: 'Type a German word or sentence …',
+        btnPlayAll: 'Animate stroke flow',
+        btnExportPdf: 'Export PDF',
+        btnExportPdfBusy: 'Creating PDF …',
+        btnExportPdfTitle: 'Exports symbols only as an A4 PDF (without Latin text)',
+        btnCopyFormula: 'Copy syllable formula',
+        btnClear: 'Clear',
+        presetsLabel: 'Presets:',
+        presetSample: 'Sample sentence',
+        statLatinLabel: 'Latin Characters',
+        noSpaceShort: 'no sp.',
+        wordsShort: 'w.',
+        statBlocksLabel: 'Syllable Blocks',
+        singleStrokes: 'single strokes',
+        statPlaneLabel: 'Vowel plane',
+        statZLabel: 'Z-flow',
+        statCompressionLabel: 'Compression',
+        nibLabel: 'Nib weight:',
+        nibFine: 'Fine',
+        nibRegular: 'Regular',
+        nibBold: 'Bold',
+        toggleGuides: 'Guidelines',
+        toggleLabels: 'Syllable text',
+        toggleColors: 'Colors',
+        canvasHeading: 'Calligraphic Typesetting',
+        clearFilter: 'Clear',
+        inspectorHeading: 'Syllable Inspector',
+        catalogEyebrow: 'Complete Character Inventory (#01 – #36 · Consistent Vowels & Hollow Forms)',
+        catalogHeading: '36-Character Reference Catalog',
+        catalogDesc: 'All 12 horizontal vowels (with a unified umlaut circle ○ above and endpoint lengthening circle) plus all 24 hollow-form consonants. Click any character to highlight all occurrences in the text.',
+        resetHighlight: 'Reset highlight',
+        footerLeft: 'SILBENFLUSS-36 // Consistent Vowels & Hollow-Form Cursive',
+        footerRight: 'Vowel plane (CV · VC · V) vs. Compact Z-block (CVC)',
+        emptyCanvas: 'Enter German text above to generate the syllable flow.',
+        emptyInspector: 'No syllable selected.',
+        wordLabel: 'Word',
+        syllableLabel: 'Syllable',
+        openInInspector: 'open in inspector',
+        replayStroke: 'Replay stroke order',
+        flowPlaneBadge: 'Vowel plane · Direct L → R',
+        flowZBadge: 'Compact Z-block · L→R / R→L / L→R',
+        secOnset: '1. Onset consonants (L → R)',
+        secVowel: '2. Horizontal vowel',
+        secCoda: '3. Coda consonants (L → R)',
+        noOnset: 'No onset (direct vowel start)',
+        noCoda: 'No coda (open syllable)',
+        longSuffix: '+ #12 Lengthening (○ at endpoint)',
+        containerTag: 'Container',
+        catVowels: 'Horizontal Vowels (#01 – #12 · Unified Umlaut Circle ○ Above & Endpoint Lengthening)',
+        catTriangles: 'Triangles (#13 – #16 · Corner-to-Corner Connections)',
+        catDiamonds: 'Sibilant Diamonds (#17 – #19 · sch, st, sp)',
+        catSquares: 'Squares, U-Shapes & Cross (#20 – #23)',
+        catHooks: 'Right Angles (#24 – #26 · Shared Vertical Strokes)',
+        catArcs: 'Semicircles (#27 – #29 · ng, nk, qu)',
+        catOvals: 'Circles & Ellipses (#30 – #32 · s, w, h)',
+        catAngles: 'Acute Diagonal Angles (#33 – #36 · k, g, r, j)',
+        toastCopied: 'Syllable formula copied',
+        toastCopyFailed: 'Copy failed',
+        toastEnterText: 'Please enter text first',
+        toastPdfLoading: 'PDF library is still loading …',
+        toastPdfDoneColor: 'PDF exported (color, symbols only)',
+        toastPdfDoneMono: 'PDF exported (B&W, symbols only)',
+        toastPdfFailed: 'PDF export failed'
+      }
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.de[key] || key;
+    }
+
+    function getVowelLabel(v) {
+      return state.lang === 'en' && v.labelEn ? v.labelEn : v.label;
+    }
+
+    function getVowelDirLabel(v) {
+      return state.lang === 'en' && v.dirLabelEn ? v.dirLabelEn : v.dirLabel;
+    }
+
+    function getVowelDesc(v) {
+      return state.lang === 'en' && v.descEn ? v.descEn : v.desc;
+    }
+
+    function getConsonantDesc(c) {
+      return state.lang === 'en' && c.descEn ? c.descEn : c.desc;
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = state.lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        el.innerHTML = t(el.dataset.i18nHtml);
+      });
+      const editor = document.getElementById('editor-input');
+      if (editor) editor.placeholder = t('editorPlaceholder');
+      const pdfBtn = document.getElementById('btn-export-pdf');
+      if (pdfBtn) pdfBtn.title = t('btnExportPdfTitle');
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === state.lang;
+        if (active) {
+          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
+          btn.classList.remove('text-inkMuted');
+        } else {
+          btn.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
+          btn.classList.add('text-inkMuted');
+        }
+      });
+
+      renderReferenceCatalog();
+      updateFilterUI();
+      renderSentenceCanvas();
+      renderInspector();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 8C. HILFSFUNKTIONEN, TEXT-PARSER & GESAMT-RENDERING
+    // ----------------------------------------------------------------------------
+    const NIB_WIDTHS = {
+      fine: 1.8,
+      regular: 2.5,
+      bold: 3.3
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function syllableMatchesFilter(syl, filter) {
+      if (!filter) return true;
+      if (filter.type === 'vowel') {
+        if (filter.id === 'long') return Boolean(syl.isLong);
+        return syl.vowel === filter.id;
+      }
+      if (filter.type === 'consonant') {
+        return syl.onset.includes(filter.id) || syl.coda.includes(filter.id);
+      }
+      return true;
+    }
+
+    function parseInputText(text) {
+      const tokens = text.match(/[A-Za-zÄÖÜäöüß]+|[^\sA-Za-zÄÖÜäöüß]+/g) || [];
+      const items = [];
+      let wordCounter = 0;
+
+      for (const token of tokens) {
+        if (/^[A-Za-zÄÖÜäöüß]+$/.test(token)) {
+          const rawSyllables = splitGermanWordIntoSyllables(token);
+          const syllables = rawSyllables.map(analyzeSyllable);
+          items.push({
+            type: 'word',
+            wordIndex: wordCounter++,
+            rawWord: token,
+            syllables
+          });
+        } else {
+          items.push({
+            type: 'punct',
+            value: token
+          });
+        }
+      }
+      return items;
+    }
+
+    function renderAll() {
+      state.parsedItems = parseInputText(state.text);
+
+      const latinChars = state.text.length;
+      const latinNoSpace = state.text.replace(/\s+/g, '').length;
+      const wordItems = state.parsedItems.filter(item => item.type === 'word');
+      const allSyllables = wordItems.flatMap(w => w.syllables);
+      const totalBlocks = allSyllables.length;
+      const planeCount = allSyllables.filter(s => s.flowType === 'plane').length;
+      const zCount = totalBlocks - planeCount;
+
+      document.getElementById('stat-latin').textContent = latinChars;
+      document.getElementById('stat-nospace').textContent = latinNoSpace;
+      document.getElementById('stat-words').textContent = wordItems.length;
+      document.getElementById('stat-blocks').textContent = totalBlocks;
+
+      const planePct = totalBlocks > 0 ? Math.round((planeCount / totalBlocks) * 100) : 0;
+      const zPct = totalBlocks > 0 ? 100 - planePct : 0;
+      document.getElementById('stat-plane-share').textContent = `${planeCount} (${planePct} %)`;
+      document.getElementById('stat-z-share').textContent = `${zCount} (${zPct} %)`;
+
+      const savingsEl = document.getElementById('stat-savings');
+      if (latinNoSpace > 0) {
+        const diffPct = ((totalBlocks - latinNoSpace) / latinNoSpace) * 100;
+        savingsEl.textContent = `${diffPct <= 0 ? '' : '+'}${diffPct.toFixed(1)} %`;
+      } else {
+        savingsEl.textContent = '0.0 %';
+      }
+
+      if (wordItems.length === 0) {
+        state.selectedWordIdx = 0;
+        state.selectedSyllableIdx = 0;
+      } else {
+        if (state.selectedWordIdx >= wordItems.length) {
+          state.selectedWordIdx = 0;
+          state.selectedSyllableIdx = 0;
+        } else if (state.selectedSyllableIdx >= wordItems[state.selectedWordIdx].syllables.length) {
+          state.selectedSyllableIdx = 0;
+        }
+      }
+
+      updateFilterUI();
+      renderSentenceCanvas();
+      renderInspector();
+    }
+
+    function updateFilterUI() {
+      const pill = document.getElementById('catalog-filter-pill');
+      const pillText = document.getElementById('catalog-filter-text');
+      const resetBottom = document.getElementById('btn-reset-filter-bottom');
+
+      if (state.catalogFilter) {
+        pill.classList.remove('hidden');
+        pill.classList.add('inline-flex');
+        const activeLabel = state.catalogFilter.type === 'vowel' && VOWEL_BY_ID[state.catalogFilter.id]
+          ? getVowelLabel(VOWEL_BY_ID[state.catalogFilter.id])
+          : state.catalogFilter.label;
+        pillText.textContent = `Filter: ${state.catalogFilter.num} (${activeLabel})`;
+        resetBottom.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('inline-flex');
+        resetBottom.classList.add('hidden');
+      }
+
+      // Aktiven Zustand im Katalog markieren
+      document.querySelectorAll('.catalog-card').forEach(card => {
+        const isMatch = state.catalogFilter &&
+          card.dataset.filterType === state.catalogFilter.type &&
+          card.dataset.filterId === state.catalogFilter.id;
+        if (isMatch) {
+          card.classList.add('border-vermilion', 'bg-vermilionSoft/60', 'ring-2', 'ring-vermilion/25');
+          card.classList.remove('border-hairline', 'bg-paper');
+        } else {
+          card.classList.remove('border-vermilion', 'bg-vermilionSoft/60', 'ring-2', 'ring-vermilion/25');
+          card.classList.add('border-hairline', 'bg-paper');
+        }
+      });
+    }
+
+    function renderSentenceCanvas() {
+      const canvas = document.getElementById('sentence-canvas');
+      if (state.parsedItems.length === 0) {
+        canvas.innerHTML = `
+          <div class="w-full py-14 text-center text-sm text-inkMuted">
+            ${escapeHtml(t('emptyCanvas'))}
+          </div>
+        `;
+        return;
+      }
+
+      const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
+
+      canvas.innerHTML = state.parsedItems.map(item => {
+        if (item.type === 'punct') {
+          return `
+            <div class="self-center font-serif text-3xl text-inkMuted px-0.5 -ml-2 select-none">
+              ${escapeHtml(item.value)}
+            </div>
+          `;
+        }
+
+        const isWordSelected = item.wordIndex === state.selectedWordIdx;
+
+        const sylButtons = item.syllables.map((syl, sIdx) => {
+          const isSelected = isWordSelected && sIdx === state.selectedSyllableIdx;
+          const matchesFilter = syllableMatchesFilter(syl, state.catalogFilter);
+          const isPlane = syl.flowType === 'plane';
+          const isMono = !state.showColors;
+
+          const accentBorder = isSelected
+            ? (isMono ? 'border-ink ring-2 ring-ink/20 bg-paper' : 'border-vermilion ring-2 ring-vermilion/25 bg-paper')
+            : isMono
+              ? 'border-ink/25 hover:border-ink/60 bg-paper/75'
+              : isPlane
+                ? 'border-petrol/30 hover:border-petrol bg-paper/75'
+                : 'border-indigoSlate/30 hover:border-indigoSlate bg-paper/75';
+
+          const dimClass = matchesFilter ? 'opacity-100' : 'opacity-20';
+          const uid = `syl-svg-${item.wordIndex}-${sIdx}`;
+
+          const labelColor = isSelected
+            ? (isMono ? 'text-ink font-bold' : 'text-vermilion font-bold')
+            : isMono
+              ? 'text-inkMuted'
+              : (isPlane ? 'text-petrol' : 'text-indigoSlate');
+
+          const labelHtml = state.showLabels
+            ? `<span class="mt-1.5 font-mono text-[11px] ${labelColor}">${escapeHtml(syl.raw)}</span>`
+            : '';
+
+          return `
+            <button
+              type="button"
+              data-word-idx="${item.wordIndex}"
+              data-syl-idx="${sIdx}"
+              class="syllable-pill ${dimClass} flex flex-col items-center focus:outline-none"
+              title="${escapeHtml(t('syllableLabel'))} „${escapeHtml(syl.raw)}“ ${escapeHtml(t('openInInspector'))}"
+            >
+              <div class="h-16 sm:h-[74px] min-w-[56px] rounded-xl border ${accentBorder} px-2 py-1.5 flex items-center justify-center shadow-2xs">
+                ${renderSyllableSVG(syl, {
+                  nibWidth,
+                  showGuides: state.showGuides,
+                  isInspector: false,
+                  monochrome: isMono,
+                  uid
+                })}
+              </div>
+              ${labelHtml}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="inline-flex flex-wrap items-end gap-1.5 rounded-2xl p-1 -m-1 ${isWordSelected ? 'bg-paperSubtle/70' : ''}">
+            ${sylButtons}
+          </div>
+        `;
+      }).join('');
+
+      canvas.querySelectorAll('.syllable-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedWordIdx = Number(btn.dataset.wordIdx);
+          state.selectedSyllableIdx = Number(btn.dataset.sylIdx);
+          renderSentenceCanvas();
+          renderInspector(true);
+        });
+      });
+    }
+
+    function renderInspector(triggerAnim = false) {
+      const body = document.getElementById('inspector-body');
+      const badge = document.getElementById('inspector-meta-badge');
+      const wordItems = state.parsedItems.filter(i => i.type === 'word');
+
+      if (wordItems.length === 0) {
+        badge.textContent = '—';
+        body.innerHTML = `<p class="text-xs text-inkMuted py-8 text-center">${escapeHtml(t('emptyInspector'))}</p>`;
+        return;
+      }
+
+      const wordObj = wordItems[state.selectedWordIdx] || wordItems[0];
+      const syl = wordObj.syllables[state.selectedSyllableIdx] || wordObj.syllables[0];
+      const vDef = VOWEL_BY_ID[syl.vowel] || VOWEL_BY_ID.e;
+      const isPlane = syl.flowType === 'plane';
+
+      badge.textContent = `${t('wordLabel')} ${wordObj.wordIndex + 1} · ${t('syllableLabel')} ${state.selectedSyllableIdx + 1}/${wordObj.syllables.length}`;
+
+      const flowBadge = isPlane
+        ? `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-petrolSoft text-petrol border border-petrol/20">${escapeHtml(t('flowPlaneBadge'))}</span>`
+        : `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigoSoft text-indigoSlate border border-indigoSlate/20">${escapeHtml(t('flowZBadge'))}</span>`;
+
+      const onsetChips = syl.onset.length > 0
+        ? syl.onset.map(cid => {
+            const c = CONSONANT_BY_ID[cid];
+            return `<span class="inline-flex items-center gap-1.5 font-mono text-xs bg-paperSubtle border border-hairline px-2.5 py-1 rounded-lg text-ink"><strong>${c.label}</strong> <span class="text-inkMuted">${c.num}</span></span>`;
+          }).join('')
+        : `<span class="text-xs text-inkMuted italic">${escapeHtml(t('noOnset'))}</span>`;
+
+      const codaChips = syl.coda.length > 0
+        ? syl.coda.map(cid => {
+            const c = CONSONANT_BY_ID[cid];
+            return `<span class="inline-flex items-center gap-1.5 font-mono text-xs bg-paperSubtle border border-hairline px-2.5 py-1 rounded-lg text-ink"><strong>${c.label}</strong> <span class="text-inkMuted">${c.num}</span></span>`;
+          }).join('')
+        : `<span class="text-xs text-inkMuted italic">${escapeHtml(t('noCoda'))}</span>`;
+
+      const notesHtml = syl.notes.length > 0
+        ? `<div class="mt-4 pt-3 border-t border-hairline flex flex-wrap gap-1.5">
+            ${[...new Set(syl.notes)].map(n => `<span class="text-[11px] bg-paperSubtle text-inkMuted px-2.5 py-1 rounded-lg border border-hairline">${escapeHtml(n)}</span>`).join('')}
+           </div>`
+        : '';
+
+      body.innerHTML = `
+        <!-- 240x200px Inspektor-Bühne -->
+        <div class="calligraphy-ruled-bg rounded-2xl border border-hairline p-4 flex flex-col items-center justify-center mb-4 relative">
+          <div class="w-[240px] h-[200px] flex items-center justify-center">
+            ${renderSyllableSVG(syl, {
+              nibWidth: 2.8,
+              showGuides: true,
+              isInspector: true,
+              monochrome: !state.showColors,
+              uid: 'inspector-svg'
+            })}
+          </div>
+          <button id="btn-replay-inspector" type="button" class="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-vermilion hover:text-paper bg-paperCard hover:bg-vermilion border border-vermilion/30 px-3 py-1 rounded-lg transition-colors">
+            <svg viewBox="0 0 16 16" class="w-3 h-3 fill-current"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>
+            <span>${escapeHtml(t('replayStroke'))}</span>
+          </button>
+        </div>
+
+        <!-- Wort- & Silbenkopf -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="text-xs text-inkMuted">${escapeHtml(t('wordLabel'))}: <span class="font-semibold text-ink">${escapeHtml(wordObj.rawWord)}</span></div>
+            <div class="font-serif text-3xl text-ink leading-tight">„${escapeHtml(syl.raw)}“</div>
+          </div>
+          ${flowBadge}
+        </div>
+
+        <!-- 3-Stufen-Anatomie -->
+        <div class="space-y-3">
+          <div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1">${escapeHtml(t('secOnset'))}</div>
+            <div class="flex flex-wrap gap-1.5">${onsetChips}</div>
+          </div>
+
+          <div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-vermilion mb-1">${escapeHtml(t('secVowel'))} (${isPlane ? 'L → R' : 'R → L'})</div>
+            <div class="bg-vermilionSoft/60 border border-vermilion/20 rounded-xl px-3 py-2 text-xs">
+              <div class="font-mono font-semibold text-ink">${vDef.num} · ${escapeHtml(getVowelLabel(vDef))} ${syl.isLong ? escapeHtml(t('longSuffix')) : ''}</div>
+              <div class="text-inkMuted text-[11px] mt-0.5">${escapeHtml(getVowelDesc(vDef))}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1">${escapeHtml(t('secCoda'))}</div>
+            <div class="flex flex-wrap gap-1.5">${codaChips}</div>
+          </div>
+        </div>
+
+        ${notesHtml}
+      `;
+
+      const replayBtn = document.getElementById('btn-replay-inspector');
+      if (replayBtn) {
+        replayBtn.addEventListener('click', () => {
+          if (activeAnimCancel) activeAnimCancel();
+          activeAnimCancel = animateSvgSequence(document.getElementById('inspector-svg'));
+        });
+      }
+
+      if (triggerAnim) {
+        if (activeAnimCancel) activeAnimCancel();
+        activeAnimCancel = animateSvgSequence(document.getElementById('inspector-svg'));
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 9. INTERAKTIVER 36-ZEICHEN-REFERENZKATALOG
+     * ============================================================================
+     */
+    function renderReferenceCatalog() {
+      const root = document.getElementById('catalog-root');
+      const vowelStrokeCol = state.showColors ? '#C84B31' : '#181715';
+
+      // Mini-SVG für jeden der 12 Vokale (#01–#12)
+      const vowelCardsHtml = VOWEL_CATALOG.map(v => {
+        const isLong = v.id === 'long';
+        const baseId = isLong ? 'e' : v.id;
+        const vMarkup = renderVowelLine(baseId, isLong, 12, isLong ? 52 : 48, 22, 'ltr').svgMarkup;
+
+        return `
+          <button
+            type="button"
+            data-filter-type="vowel"
+            data-filter-id="${v.id}"
+            data-filter-label="${escapeHtml(getVowelLabel(v))}"
+            data-filter-num="${v.num}"
+            class="catalog-card text-left rounded-2xl border border-hairline bg-paper p-3.5 hover:border-vermilion/60 transition-all flex flex-col justify-between gap-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-bold ${state.showColors ? 'text-vermilion' : 'text-ink'}">${v.num}</span>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-paperSubtle text-inkMuted">${escapeHtml(getVowelDirLabel(v))}</span>
+            </div>
+            <div class="h-11 flex items-center justify-center my-0.5">
+              <svg viewBox="0 0 60 44" class="h-full w-auto" fill="none" stroke="${vowelStrokeCol}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                ${vMarkup}
+              </svg>
+            </div>
+            <div>
+              <div class="font-mono text-xs font-bold text-ink">${escapeHtml(getVowelLabel(v))}</div>
+              <p class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(getVowelDesc(v))}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const consonantGroups = [
+        { title: t('catTriangles'), keys: ['t', 'd', 'n', 'z'] },
+        { title: t('catDiamonds'), keys: ['sch', 'st', 'sp'] },
+        { title: t('catSquares'), keys: ['b', 'm', 'pf', 'ch'] },
+        { title: t('catHooks'), keys: ['p', 'f', 'l'] },
+        { title: t('catArcs'), keys: ['ng', 'nk', 'qu'] },
+        { title: t('catOvals'), keys: ['s', 'w', 'h'] },
+        { title: t('catAngles'), keys: ['k', 'g', 'r', 'j'] }
+      ];
+
+      const consonantGroupsHtml = consonantGroups.map(grp => {
+        const cards = grp.keys.map(cid => {
+          const c = CONSONANT_BY_ID[cid];
+          return `
+            <button
+              type="button"
+              data-filter-type="consonant"
+              data-filter-id="${c.id}"
+              data-filter-label="${escapeHtml(c.label)}"
+              data-filter-num="${c.num}"
+              class="catalog-card text-left rounded-2xl border border-hairline bg-paper p-3.5 hover:border-ink/50 transition-all flex flex-col justify-between gap-2"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] font-bold text-inkMuted">${c.num}</span>
+                ${c.isContainer ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-indigoSoft text-indigoSlate">${escapeHtml(t('containerTag'))}</span>` : ''}
+              </div>
+              <div class="h-11 flex items-center justify-center my-0.5">
+                <svg viewBox="-16 -16 32 32" class="h-full w-auto" fill="none" stroke="#181715" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  ${getConsonantShapeSVG(c.id)}
+                </svg>
+              </div>
+              <div>
+                <div class="font-mono text-xs font-bold text-ink">${escapeHtml(c.label)} <span class="text-inkMuted font-normal ml-1">${c.symbol}</span></div>
+                <p class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(getConsonantDesc(c))}</p>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div>
+            <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink mb-3">${escapeHtml(grp.title)}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">${cards}</div>
+          </div>
+        `;
+      }).join('');
+
+      root.innerHTML = `
+        <div>
+          <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-vermilion mb-3">
+            ${escapeHtml(t('catVowels'))}
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            ${vowelCardsHtml}
+          </div>
+        </div>
+        ${consonantGroupsHtml}
+      `;
+
+      // Filter-Klicks verdrahten
+      root.querySelectorAll('.catalog-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const type = card.dataset.filterType;
+          const id = card.dataset.filterId;
+          const label = card.dataset.filterLabel;
+          const num = card.dataset.filterNum;
+
+          if (state.catalogFilter && state.catalogFilter.type === type && state.catalogFilter.id === id) {
+            state.catalogFilter = null;
+          } else {
+            state.catalogFilter = { type, id, label, num };
+          }
+          updateFilterUI();
+          renderSentenceCanvas();
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 9B. A4-PDF-EXPORT (NUR SYMBOLE, IMMER OHNE LATEINISCHEN TEXT)
+     * ============================================================================
+     */
+    function buildPdfPageSvgs() {
+      const pageW = 794;   // A4 Hochformat-Basis (96 DPI)
+      const pageH = 1123;
+      const marginX = 56;
+      const marginY = 64;
+      const maxX = pageW - marginX;
+      const maxY = pageH - marginY;
+
+      const targetH = 56;  // Symbolhöhe pro Zeile
+      const rowPitch = 82; // Zeilenabstand
+      const sylGap = 7;    // Abstand zwischen Silben eines Wortes
+      const wordGap = 26;  // Wortabstand
+      const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
+      const monochrome = !state.showColors;
+
+      // Wörter + ggf. direkt angehängte Satzzeichen gruppieren, damit Satzzeichen nie allein umbrechen
+      const groups = [];
+      for (let i = 0; i < state.parsedItems.length; i++) {
+        const item = state.parsedItems[i];
+        if (item.type === 'word') {
+          const glyphs = item.syllables.map(syl => {
+            const rawSvg = renderSyllableSVG(syl, {
+              nibWidth,
+              showGuides: false,
+              isInspector: false,
+              monochrome
+            });
+            const mW = rawSvg.match(/data-vb-w="(\d+)"/);
+            const mH = rawSvg.match(/data-vb-h="(\d+)"/);
+            const vbW = mW ? Number(mW[1]) : 76;
+            const vbH = mH ? Number(mH[1]) : 76;
+            const scaledW = (vbW / vbH) * targetH;
+            return { kind: 'syl', svg: rawSvg, vbW, vbH, w: scaledW, h: targetH };
+          });
+
+          // Direkt folgendes Satzzeichen (außer Bindestrich als Trenner) an das Wort hängen
+          while (i + 1 < state.parsedItems.length && state.parsedItems[i + 1].type === 'punct') {
+            const pVal = state.parsedItems[i + 1].value;
+            glyphs.push({
+              kind: 'punct',
+              value: pVal,
+              w: Math.max(12, pVal.length * 10),
+              h: targetH
+            });
+            i += 1;
+          }
+          groups.push(glyphs);
+        } else if (item.type === 'punct') {
+          groups.push([{
+            kind: 'punct',
+            value: item.value,
+            w: Math.max(12, item.value.length * 10),
+            h: targetH
+          }]);
+        }
+      }
+
+      const pages = [[]];
+      let curX = marginX;
+      let curY = marginY;
+
+      groups.forEach(group => {
+        const groupW = group.reduce((acc, g, idx) => acc + g.w + (idx > 0 ? (g.kind === 'punct' ? 2 : sylGap) : 0), 0);
+
+        if (curX > marginX && curX + groupW > maxX) {
+          curX = marginX;
+          curY += rowPitch;
+        }
+        if (curY + targetH > maxY) {
+          pages.push([]);
+          curX = marginX;
+          curY = marginY;
+        }
+
+        const pageNodes = pages[pages.length - 1];
+        group.forEach((g, idx) => {
+          if (idx > 0) {
+            curX += (g.kind === 'punct' ? 2 : sylGap);
+          }
+          if (g.kind === 'syl') {
+            // Eingebettetes SVG ohne class/id/Animations-Layer für sauberes PDF-Rendering
+            const cleanInner = g.svg
+              .replace(/<svg[^>]*>/, '')
+              .replace(/<\/svg>\s*$/, '')
+              .replace(/<g class="syll-anim-layer"[\s\S]*?<\/g>/, '');
+            pageNodes.push(`
+              <svg x="${curX.toFixed(2)}" y="${curY.toFixed(2)}" width="${g.w.toFixed(2)}" height="${g.h.toFixed(2)}" viewBox="0 0 ${g.vbW} ${g.vbH}" overflow="visible">
+                ${cleanInner}
+              </svg>
+            `);
+          } else {
+            pageNodes.push(`
+              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.64).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#181715">${escapeHtml(g.value)}</text>
+            `);
+          }
+          curX += g.w;
+        });
+
+        curX += wordGap;
+      });
+
+      return pages.map(nodes => `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${pageW}" height="${pageH}" viewBox="0 0 ${pageW} ${pageH}">
+          <rect x="0" y="0" width="${pageW}" height="${pageH}" fill="#FFFFFF"/>
+          ${nodes.join('')}
+        </svg>
+      `);
+    }
+
+    function svgStringToCanvasDataUrl(svgString, scale = 2.5) {
+      return new Promise((resolve, reject) => {
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.scale(scale, scale);
+            ctx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (e) {
+            URL.revokeObjectURL(url);
+            reject(e);
+          }
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function exportSymbolsToPDF() {
+      if (!state.parsedItems || state.parsedItems.length === 0) {
+        showToast(t('toastEnterText'));
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast(t('toastPdfLoading'));
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-pdf');
+      const label = document.getElementById('btn-export-pdf-label');
+      btn.disabled = true;
+      label.textContent = t('btnExportPdfBusy');
+
+      try {
+        const pageSvgs = buildPdfPageSvgs();
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+        for (let p = 0; p < pageSvgs.length; p++) {
+          const imgData = await svgStringToCanvasDataUrl(pageSvgs[p], 2.5);
+          if (p > 0) pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+        }
+
+        const modeSuffix = state.showColors ? 'farbig' : 'sw';
+        pdf.save(`silbenfluss-36-${modeSuffix}.pdf`);
+        showToast(state.showColors ? t('toastPdfDoneColor') : t('toastPdfDoneMono'));
+      } catch (err) {
+        console.error('PDF-Export-Fehler:', err);
+        showToast(t('toastPdfFailed'));
+      } finally {
+        btn.disabled = false;
+        label.textContent = t('btnExportPdf');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 10. EVENT-LISTENER & INITIALISIERUNG
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const inputEl = document.getElementById('editor-input');
+
+      inputEl.addEventListener('input', (e) => {
+        state.text = e.target.value;
+        renderAll();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.preset;
+          inputEl.value = val;
+          state.text = val;
+          state.selectedWordIdx = 0;
+          state.selectedSyllableIdx = 0;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        inputEl.value = '';
+        state.text = '';
+        renderAll();
+        inputEl.focus();
+      });
+
+      document.getElementById('btn-copy-formula').addEventListener('click', () => {
+        const formula = state.parsedItems.map(item => {
+          if (item.type === 'punct') return item.value;
+          return item.syllables.map(s => `[${s.raw}:${s.flowType === 'plane' ? 'L→R' : 'Z'}]`).join('');
+        }).join(' ').replace(/\s+([.,!?;:])/g, '$1');
+
+        const temp = document.createElement('textarea');
+        temp.value = formula;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(t('toastCopied'));
+        } catch (err) {
+          showToast(t('toastCopyFailed'));
+        }
+        document.body.removeChild(temp);
+      });
+
+      // Sequenzielle Schreibfluss-Animation über alle Silben des Satzes
+      document.getElementById('btn-play-all').addEventListener('click', () => {
+        if (activeAnimCancel) activeAnimCancel();
+        const svgs = Array.from(document.querySelectorAll('#sentence-canvas svg[id^="syl-svg-"]'));
+        if (svgs.length === 0) return;
+
+        const statusPill = document.getElementById('anim-status-pill');
+        const statusText = document.getElementById('anim-status-text');
+        statusPill.classList.remove('hidden');
+        statusPill.classList.add('inline-flex');
+
+        let idx = 0;
+        let stopped = false;
+
+        function nextSyllable() {
+          if (stopped || idx >= svgs.length) {
+            statusPill.classList.add('hidden');
+            statusPill.classList.remove('inline-flex');
+            return;
+          }
+          const currentSvg = svgs[idx];
+          statusText.textContent = `${t('syllableLabel')} ${idx + 1}/${svgs.length}`;
+          activeAnimCancel = animateSvgSequence(currentSvg, () => {
+            idx += 1;
+            nextSyllable();
+          });
+        }
+
+        const prevCancel = activeAnimCancel;
+        activeAnimCancel = () => {
+          stopped = true;
+          if (prevCancel) prevCancel();
+          statusPill.classList.add('hidden');
+          statusPill.classList.remove('inline-flex');
+        };
+
+        nextSyllable();
+      });
+
+      // Federstärke
+      document.querySelectorAll('.nib-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.nib = btn.dataset.nib;
+          document.querySelectorAll('.nib-btn').forEach(b => {
+            b.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
+            b.classList.add('text-inkMuted');
+          });
+          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
+          btn.classList.remove('text-inkMuted');
+          renderSentenceCanvas();
+          renderInspector();
+        });
+      });
+
+      // Schreiblinien & Silbentext Toggles
+      document.getElementById('toggle-canvas-guides').addEventListener('change', (e) => {
+        state.showGuides = e.target.checked;
+        renderSentenceCanvas();
+      });
+
+      document.getElementById('toggle-syllable-labels').addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+        renderSentenceCanvas();
+      });
+
+      document.getElementById('toggle-colors').addEventListener('change', (e) => {
+        state.showColors = e.target.checked;
+        renderSentenceCanvas();
+        renderInspector();
+        renderReferenceCatalog();
+        updateFilterUI();
+      });
+
+      document.getElementById('btn-export-pdf').addEventListener('click', exportSymbolsToPDF);
+
+      // UI-Sprachschalter (DE / EN)
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextLang = btn.dataset.lang;
+          if (nextLang && nextLang !== state.lang) {
+            state.lang = nextLang;
+            applyLanguage();
+          }
+        });
+      });
+
+      // Filter zurücksetzen
+      const clearFilter = () => {
+        state.catalogFilter = null;
+        updateFilterUI();
+        renderSentenceCanvas();
+      };
+      document.getElementById('btn-clear-catalog-filter').addEventListener('click', clearFilter);
+      document.getElementById('btn-reset-filter-bottom').addEventListener('click', clearFilter);
+
+      applyLanguage();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
