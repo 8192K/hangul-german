@@ -785,12 +785,7 @@
     }
 
     /**
-     * Direkte Eck-zu-Eck-Verbindungen ohne Zwischenstrich (gap = 0) für häufige deutsche Cluster:
-     * - n + d (Kind, Hand): obere Ecken berühren sich direkt
-     * - n + t (bunt, lernt): untere Ecken berühren sich direkt
-     * - r + ch (durch, Furcht) & l + ch (Milch, Kelch): fließen direkt in den /-Aufstrich von ch
-     * - ch + t (Nacht, Licht) & ch + r (Christ): \-Abstrich landet direkt auf der Ecke von t/r
-     * - t + r (Traum, tragen): untere Ecken berühren sich direkt
+     * Direkte Eck-zu-Eck-Verbindungen ohne Zwischenstrich (gap = 0) für häufige deutsche Cluster.
      */
     const DIRECT_DOCK_RULES = {
       'n+d':  { prevAnchor: [8, -8],    currAnchor: [-8.5, -7.5], label: 'Direkt-Ecke (oben)' },
@@ -828,13 +823,13 @@
       switch (key) {
         case 'r+d':
         case 'd+r':
-          return -5.5 * scale; // Parallele Dreiecksschenkel greifen eng ineinander
+          return -5.5 * scale;
         case 'l+d':
         case 'p+r':
         case 'p+t':
-          return -4.5 * scale; // Komplementäre Freiräume nutzen
+          return -4.5 * scale;
         case 'l+f':
-          return 3.0 * scale;  // Klare Diagonale statt pf-Verwechslung
+          return 3.0 * scale;
         default:
           return 0;
       }
@@ -847,7 +842,6 @@
       const prevId = getUnitOuterId(prevPlaced);
       const currId = getUnitOuterId(currPlaced);
 
-      // Spezialfall r + f (Dorf, scharf): flache Verbindung von r-Spitze zu f-Oben-Links statt steilem Aufstrich
       if (prevId === 'r' && currId === 'f') {
         const scP = prevPlaced.scale;
         const scC = currPlaced.scale;
@@ -867,7 +861,6 @@
         for (const i of ins) {
           const dx = i.x - o.x;
           const dy = Math.abs(i.y - o.y);
-          // Bevorzugt echte Vorwärts-Verbindungen und minimiert Höhenunterschied (dy stark gewichtet)
           const backPenalty = dx < -0.5 ? 25 : 0;
           const dist = Math.hypot(dx, dy);
           const score = dy * 3.2 + dist + backPenalty;
@@ -921,6 +914,18 @@
         }
       }
 
+      if (units.length === 0) {
+        return {
+          svgMarkup: '',
+          inPort: [0, 0],
+          outPort: [0, 0],
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0
+        };
+      }
+
       // 2. Einheiten horizontal von links nach rechts anordnen
       const gap = 4.5 * scale;
       let cursorX = 0;
@@ -969,12 +974,10 @@
           if (prevPlaced && prevUnit) {
             const pairKey = `${getUnitOuterId(prevPlaced)}+${u.def.id}`;
             if (canShareVerticalStroke(prevUnit, u)) {
-              // Nur den Lückenabstand zurücknehmen, damit exakt der eine Vertikalstrich geteilt wird
               cx = prevPlaced.cx + prevPlaced.halfW + halfW;
               sharedWithPrev = true;
               connMode = 'shared-vert';
             } else if (prevPlaced.type === 'single' && DIRECT_DOCK_RULES[pairKey]) {
-              // Direkte Eck-zu-Eck-Verbindung ohne Zwischenstrich
               dockSpec = DIRECT_DOCK_RULES[pairKey];
               const dockX = prevPlaced.cx + dockSpec.prevAnchor[0] * prevPlaced.scale;
               cx = dockX - dockSpec.currAnchor[0] * scale;
@@ -1152,177 +1155,188 @@
         nibWidth = 2.5,
         showGuides = false,
         isInspector = false,
-        monochrome = false
+        monochrome = false,
+        tight = false
       } = options;
 
       const vowelCol = monochrome ? '#181715' : '#C84B31';
-      const turnCol = monochrome ? '#181715' : '#5E5A52';
-      const guideVowelCol = monochrome ? '#181715' : '#C84B31';
-      const guidePlaneCol = monochrome ? '#181715' : '#2E5A58';
+      const onsetCol = monochrome ? '#181715' : '#181715';
+      const codaCol  = monochrome ? '#181715' : '#181715';
+      const turnCol  = monochrome ? '#181715' : (syl.flowType === 'plane' ? '#2E5A58' : '#394B6A');
 
-      const hasOnset = syl.onset.length > 0;
-      const hasCoda = syl.coda.length > 0;
-      const isZFlow = hasOnset && hasCoda;
+      const hasOnset = syl.onset && syl.onset.length > 0;
+      const hasCoda = syl.coda && syl.coda.length > 0;
+      const vDef = VOWEL_BY_ID[syl.vowel] || VOWEL_BY_ID.e;
+      const featCount = (vDef.features ? vDef.features.length : 0) + (syl.isLong ? 1 : 0);
+      const minVowelSpan = Math.max(24, 18 + featCount * 7.5);
 
-      let contentMarkup = '';
-      let minX = 12, maxX = 88, minY = 12, maxY = 88;
+      let onsetSvg = '';
+      let vowelSvg = '';
+      let codaSvg = '';
+      let turnSvg = '';
+      let guidesSvg = '';
 
-      if (!isZFlow) {
-        // ========================================================================
-        // MODUS A: VOKALEBENE (CV, VC oder V) — stufenloser Übergang L -> R
-        // ========================================================================
-        const midY = 50;
-        const vSpan = syl.isLong ? 38 : 28;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
-        if (hasOnset && !hasCoda) {
-          // CV: Anlaut wird vertikal so geschoben, dass outPort.y === midY (stufenlos!)
-          const rawOnset = layoutConsonantBlock(syl.onset, 0.92);
-          const dy = midY - rawOnset.outPort[1];
-          const onset = shiftConsonantBlock(rawOnset, 0, dy);
+      function expandBounds(x1, y1, x2, y2) {
+        minX = Math.min(minX, x1, x2);
+        maxX = Math.max(maxX, x1, x2);
+        minY = Math.min(minY, y1, y2);
+        maxY = Math.max(maxY, y1, y2);
+      }
 
-          const vStart = onset.outPort[0];
-          const vEnd = vStart + vSpan;
-          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+      if (hasOnset && !hasCoda) {
+        // VOKALEBENE (CV): Konsonant links -> Vokal gerade auf Austrittshöhe nach rechts
+        const rawOnset = layoutConsonantBlock(syl.onset, 0.90);
+        const yLine = 0;
+        const dyOnset = yLine - rawOnset.outPort[1];
+        const onset = shiftConsonantBlock(rawOnset, 0, dyOnset);
 
-          contentMarkup = `
-            <g class="syll-consonant">${onset.svgMarkup}</g>
-            <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
-          `;
+        const vStart = onset.outPort[0];
+        const vEnd = vStart + minVowelSpan;
+        const vRes = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, yLine, 'ltr');
 
-          minX = Math.min(onset.left, vStart);
-          maxX = Math.max(onset.right, vEnd + (syl.isLong ? 2 : 0));
-          minY = Math.min(onset.top, midY - 11);
-          maxY = Math.max(onset.bottom, midY + 11);
-        } else if (!hasOnset && hasCoda) {
-          // VC: Vokallinie läuft auf midY direkt in coda.inPort (inPort.y === midY)!
-          const rawCoda = layoutConsonantBlock(syl.coda, 0.92);
-          const dy = midY - rawCoda.inPort[1];
-          const coda = shiftConsonantBlock(rawCoda, 0, dy);
+        onsetSvg = onset.svgMarkup;
+        vowelSvg = vRes.svgMarkup;
 
-          const vEnd = coda.inPort[0];
-          const vStart = vEnd - vSpan;
-          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+        expandBounds(onset.left, onset.top, onset.right, onset.bottom);
+        expandBounds(vStart, yLine - 9, vEnd, yLine + 9);
 
-          contentMarkup = `
-            <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
-            <g class="syll-consonant">${coda.svgMarkup}</g>
-          `;
+        if (showGuides) {
+          guidesSvg = `<line x1="${(minX - 6).toFixed(1)}" y1="${yLine}" x2="${(maxX + 6).toFixed(1)}" y2="${yLine}" stroke="#2E5A58" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 3"/>`;
+        }
+      } else if (!hasOnset && hasCoda) {
+        // VOKALEBENE (VC): Vokal links -> Konsonant gerade auf Eintrittshöhe nach rechts
+        const rawCoda = layoutConsonantBlock(syl.coda, 0.90);
+        const yLine = 0;
+        const dyCoda = yLine - rawCoda.inPort[1];
+        const coda = shiftConsonantBlock(rawCoda, 0, dyCoda);
 
-          minX = Math.min(vStart, coda.left);
-          maxX = Math.max(vEnd, coda.right);
-          minY = Math.min(coda.top, midY - 11);
-          maxY = Math.max(coda.bottom, midY + 11);
-        } else {
-          // V: Reiner Vokal auf midY
-          const vStart = 50 - vSpan / 2;
-          const vEnd = 50 + vSpan / 2;
-          const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
+        const vEnd = coda.inPort[0];
+        const vStart = vEnd - minVowelSpan;
+        const vRes = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, yLine, 'ltr');
 
-          contentMarkup = `<g stroke="${vowelCol}">${vowel.svgMarkup}</g>`;
+        vowelSvg = vRes.svgMarkup;
+        codaSvg = coda.svgMarkup;
 
-          minX = vStart;
-          maxX = vEnd + (syl.isLong ? 2 : 0);
-          minY = midY - 12;
-          maxY = midY + 12;
+        expandBounds(vStart, yLine - 9, vEnd, yLine + 9);
+        expandBounds(coda.left, coda.top, coda.right, coda.bottom);
+
+        if (showGuides) {
+          guidesSvg = `<line x1="${(minX - 6).toFixed(1)}" y1="${yLine}" x2="${(maxX + 6).toFixed(1)}" y2="${yLine}" stroke="#2E5A58" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 3"/>`;
+        }
+      } else if (!hasOnset && !hasCoda) {
+        // VOKALEBENE (V): Reiner Vokal auf Mittellinie L -> R
+        const yLine = 0;
+        const half = minVowelSpan / 2;
+        const vRes = renderVowelLine(syl.vowel, syl.isLong, -half, half, yLine, 'ltr');
+        vowelSvg = vRes.svgMarkup;
+        expandBounds(-half, yLine - 9, half, yLine + 9);
+
+        if (showGuides) {
+          guidesSvg = `<line x1="${(-half - 6).toFixed(1)}" y1="${yLine}" x2="${(half + 6).toFixed(1)}" y2="${yLine}" stroke="#2E5A58" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 3"/>`;
         }
       } else {
-        // ========================================================================
-        // MODUS B: KOMPAKT-Z-BLOCK (CVC) — Oben L->R, Mitte R->L, Unten L->R
-        // ========================================================================
-        const topY = 25;
-        const midY = 50;
-        const botY = 75;
+        // KOMPAKT-Z-BLOCK (CVC): Oben L->R | Mitte R->L | Unten L->R
+        const rawOnset = layoutConsonantBlock(syl.onset, 0.80);
+        const rawCoda = layoutConsonantBlock(syl.coda, 0.80);
 
-        const onset = shiftConsonantBlock(layoutConsonantBlock(syl.onset, 0.84), 50, topY);
-        const coda = shiftConsonantBlock(layoutConsonantBlock(syl.coda, 0.84), 50, botY);
+        const yMid = 0;
+        const topHasMark = (vDef.features || []).some(f => f.pos === 'top');
+        const botHasMark = (vDef.features || []).some(f => f.pos === 'bottom');
 
-        // Kompakte horizontale Vokalspanne dicht an Anlaut- und Auslautkanten
-        const minSpan = syl.isLong ? 38 : 28;
-        const naturalLeft = Math.min(onset.left, coda.left, onset.outPort[0] - 12, coda.inPort[0] - 4);
-        const naturalRight = Math.max(onset.right, coda.right, onset.outPort[0] + 4, coda.inPort[0] + 12);
+        const topClear = topHasMark ? 9.5 : 5.5;
+        const botClear = botHasMark ? 9.5 : 5.5;
 
-        let vLeft = naturalLeft - 2;
-        let vRight = naturalRight + 2;
-        if (vRight - vLeft < minSpan) {
-          const midX = (vLeft + vRight) / 2;
-          vLeft = midX - minSpan / 2;
-          vRight = midX + minSpan / 2;
+        const dyOnset = -(topClear + rawOnset.bottom);
+        const dyCoda = botClear - rawCoda.top;
+
+        const onset = shiftConsonantBlock(rawOnset, 0, dyOnset);
+        const coda = shiftConsonantBlock(rawCoda, 0, dyCoda);
+
+        const contentRight = Math.max(onset.right, coda.right, minVowelSpan / 2);
+        const contentLeft = Math.min(onset.left, coda.left, -minVowelSpan / 2);
+
+        let vRight = Math.max(contentRight + 2, onset.outPort[0] + 3);
+        let vLeft = Math.min(contentLeft - 2, coda.inPort[0] - 3);
+        if (vRight - vLeft < minVowelSpan) {
+          const mid = (vRight + vLeft) / 2;
+          vLeft = mid - minVowelSpan / 2;
+          vRight = mid + minVowelSpan / 2;
         }
 
-        // Kompakte Rechts-Umkehrkurve von onset.outPort zu (vRight, midY)
+        // Vokal läuft rechts-nach-links (R -> L)
+        const vRes = renderVowelLine(syl.vowel, syl.isLong, vRight, vLeft, yMid, 'rtl');
+
+        // Kompakte Umkehrbögen: Oben-Rechts -> Mitte-Rechts & Mitte-Links -> Unten-Links
         const ox = onset.outPort[0];
         const oy = onset.outPort[1];
-        const rightCurveBulge = Math.max(vRight + 6, ox + 7);
-        const rightTurnD = `M ${ox.toFixed(2)} ${oy.toFixed(2)} C ${rightCurveBulge.toFixed(2)} ${oy.toFixed(2)}, ${rightCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${vRight.toFixed(2)} ${midY.toFixed(2)}`;
-
-        // Mitte: Horizontaler Vokal (R -> L, also von vRight nach vLeft!)
-        const vowel = renderVowelLine(syl.vowel, syl.isLong, vRight, vLeft, midY, 'rtl');
-
-        // Kompakte Links-Umkehrkurve von (vLeft, midY) zu coda.inPort
         const cx = coda.inPort[0];
         const cy = coda.inPort[1];
-        const leftCurveBulge = Math.min(vLeft - 6, cx - 7);
-        const leftTurnD = `M ${vLeft.toFixed(2)} ${midY.toFixed(2)} C ${leftCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${leftCurveBulge.toFixed(2)} ${cy.toFixed(2)}, ${cx.toFixed(2)} ${cy.toFixed(2)}`;
 
-        contentMarkup = `
-          <g class="syll-consonant">${onset.svgMarkup}</g>
-          <path d="${rightTurnD}" stroke="${turnCol}" stroke-width="${(nibWidth * 0.82).toFixed(2)}"/>
-          <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
-          <path d="${leftTurnD}" stroke="${turnCol}" stroke-width="${(nibWidth * 0.82).toFixed(2)}"/>
-          <g class="syll-consonant">${coda.svgMarkup}</g>
-        `;
+        const turnR = Math.max(vRight + 4.5, ox + 5.5);
+        const turnL = Math.min(vLeft - 4.5, cx - 5.5);
 
-        minX = Math.min(onset.left, coda.left, leftCurveBulge - 1, vLeft - (syl.isLong ? 2 : 0));
-        maxX = Math.max(onset.right, coda.right, rightCurveBulge + 1);
-        minY = Math.min(onset.top, 12);
-        maxY = Math.max(coda.bottom, 88);
+        const rightCurve = `M ${ox.toFixed(2)} ${oy.toFixed(2)} L ${vRight.toFixed(2)} ${oy.toFixed(2)} C ${turnR.toFixed(2)} ${oy.toFixed(2)}, ${turnR.toFixed(2)} ${yMid.toFixed(2)}, ${vRight.toFixed(2)} ${yMid.toFixed(2)}`;
+        const leftCurve  = `M ${vLeft.toFixed(2)} ${yMid.toFixed(2)} C ${turnL.toFixed(2)} ${yMid.toFixed(2)}, ${turnL.toFixed(2)} ${cy.toFixed(2)}, ${vLeft.toFixed(2)} ${cy.toFixed(2)} L ${cx.toFixed(2)} ${cy.toFixed(2)}`;
+
+        onsetSvg = onset.svgMarkup;
+        vowelSvg = vRes.svgMarkup;
+        codaSvg = coda.svgMarkup;
+        turnSvg = `<path d="${rightCurve}" class="syll-turn"/><path d="${leftCurve}" class="syll-turn"/>`;
+
+        expandBounds(onset.left, onset.top, onset.right, onset.bottom);
+        expandBounds(coda.left, coda.top, coda.right, coda.bottom);
+        expandBounds(turnL - 1, yMid - 8, turnR + 1, yMid + 8);
+
+        if (showGuides) {
+          guidesSvg = `
+            <line x1="${(minX - 4).toFixed(1)}" y1="${oy.toFixed(1)}" x2="${(maxX + 4).toFixed(1)}" y2="${oy.toFixed(1)}" stroke="#394B6A" stroke-opacity="0.14" stroke-width="0.9" stroke-dasharray="2 3"/>
+            <line x1="${(minX - 4).toFixed(1)}" y1="${yMid}" x2="${(maxX + 4).toFixed(1)}" y2="${yMid}" stroke="#C84B31" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 3"/>
+            <line x1="${(minX - 4).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(maxX + 4).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#394B6A" stroke-opacity="0.14" stroke-width="0.9" stroke-dasharray="2 3"/>
+          `;
+        }
       }
 
       // Dynamisches Zentrieren der Figur im 100x100 (bzw. 120x100) Koordinatenfeld
-      const rawW = Math.max(36, maxX - minX + 16);
+      const padX = tight ? 4 : 16;
+      const rawW = Math.max(tight ? 20 : 36, maxX - minX + padX);
       const rawH = Math.max(36, maxY - minY + 16);
       const vbW = isInspector ? 120 : Math.ceil(rawW);
       const vbH = isInspector ? 100 : Math.max(76, Math.ceil(rawH));
 
       const centerX = (minX + maxX) / 2;
       const centerY = (minY + maxY) / 2;
-      const shiftX = vbW / 2 - centerX;
-      const shiftY = vbH / 2 - centerY;
+      const tx = vbW / 2 - centerX;
+      const ty = vbH / 2 - centerY;
 
-      // Optionale kalligrafische Schreiblinien
-      let guidesMarkup = '';
-      if (showGuides) {
-        const yMidGuide = 50 + shiftY;
-        if (isZFlow) {
-          const yTopGuide = 25 + shiftY;
-          const yBotGuide = 75 + shiftY;
-          guidesMarkup = `
-            <line x1="4" y1="${yTopGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yTopGuide.toFixed(1)}" stroke="#D6D1C6" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
-            <line x1="4" y1="${yMidGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yMidGuide.toFixed(1)}" stroke="${guideVowelCol}" stroke-opacity="${monochrome ? '0.2' : '0.28'}" stroke-width="0.9"/>
-            <line x1="4" y1="${yBotGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yBotGuide.toFixed(1)}" stroke="#D6D1C6" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
-          `;
-        } else {
-          guidesMarkup = `
-            <line x1="4" y1="${yMidGuide.toFixed(1)}" x2="${vbW - 4}" y2="${yMidGuide.toFixed(1)}" stroke="${guidePlaneCol}" stroke-opacity="${monochrome ? '0.2' : '0.3'}" stroke-width="0.9"/>
-          `;
-        }
+      let fitScale = 1;
+      if (isInspector) {
+        const sx = 104 / Math.max(1, maxX - minX);
+        const sy = 84 / Math.max(1, maxY - minY);
+        fitScale = Math.min(1.18, sx, sy);
       }
 
+      const transformAttr = isInspector
+        ? `translate(${(vbW / 2).toFixed(2)}, ${(vbH / 2).toFixed(2)}) scale(${fitScale.toFixed(3)}) translate(${(-centerX).toFixed(2)}, ${(-centerY).toFixed(2)})`
+        : `translate(${tx.toFixed(2)}, ${ty.toFixed(2)})`;
+
       return `
-        <svg viewBox="0 0 ${vbW} ${vbH}" data-vb-w="${vbW}" data-vb-h="${vbH}" class="h-full w-auto max-w-full block overflow-visible" aria-label="Silbe ${escapeHtml(syl.raw)}">
-          ${guidesMarkup}
-          <g class="syll-static-layer" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})" fill="none" stroke="#181715" stroke-width="${nibWidth}" stroke-linecap="round" stroke-linejoin="round">
-            ${contentMarkup}
+        <svg viewBox="0 0 ${vbW} ${vbH}" data-vb-w="${vbW}" data-vb-h="${vbH}" class="block overflow-visible" style="height: ${isInspector ? '190px' : '64px'}; width: auto;">
+          <g transform="${transformAttr}" fill="none" stroke-width="${nibWidth}" stroke-linecap="round" stroke-linejoin="round">
+            ${guidesSvg}
+            <g stroke="${onsetCol}">${onsetSvg}</g>
+            <g stroke="${turnCol}">${turnSvg}</g>
+            <g stroke="${vowelCol}">${vowelSvg}</g>
+            <g stroke="${codaCol}">${codaSvg}</g>
           </g>
         </svg>
       `;
     }
 
-    /**
-     * ============================================================================
-     * 6. DEUTSCHE SILBENTRENNUNG & PHONETISCHE ANALYSE
-     * ============================================================================
-     */
+    // ----------------------------------------------------------------------------
+    // 6. DEUTSCHE SILBENTRENNUNG (INKL. MANUELLER [KLAMMERN]) & LAUTPARSER
+    // ----------------------------------------------------------------------------
     const KNOWN_WORDS = {
       'die': ['die'],
       'kinder': ['kin', 'der'],
@@ -1336,80 +1350,51 @@
       'ihrer': ['ih', 'rer'],
       'lehrer': ['leh', 'rer'],
       'über': ['ü', 'ber'],
-      'kind': ['kind'],
-      'wald': ['wald'],
-      'stein': ['stein'],
       'herbst': ['herbst'],
       'schmetterling': ['schmet', 'ter', 'ling'],
       'schmetterlinge': ['schmet', 'ter', 'ling', 'e'],
-      'singen': ['sing', 'en'],
-      'finger': ['fing', 'er'],
-      'danke': ['dank', 'e'],
-      'klein': ['klein'],
-      'groß': ['groß'],
-      'durch': ['durch'],
-      'milch': ['milch'],
-      'furcht': ['furcht'],
-      'nacht': ['nacht'],
-      'platz': ['platz'],
-      'preis': ['preis'],
-      'drei': ['drei'],
-      'bunt': ['bunt'],
       'freundschaft': ['freund', 'schaft'],
-      'pflanze': ['pflan', 'ze'],
-      'krank': ['krank'],
-      'spitze': ['spit', 'ze'],
-      'zukunft': ['zu', 'kunft'],
-      'vögel': ['vö', 'gel'],
-      'bäume': ['bäu', 'me'],
       'donaudampfschifffahrtsgesellschaft': ['do', 'nau', 'dampf', 'schiff', 'fahrts', 'ge', 'sell', 'schaft'],
-      'auge': ['au', 'ge'],
-      'erde': ['er', 'de'],
-      'sprache': ['spra', 'che'],
-      'quer': ['quer'],
-      'quelle': ['quel', 'le'],
-      'nordsturm': ['nord', 'sturm'],
-      'dorfplatz': ['dorf', 'platz'],
-      'haupttor': ['haupt', 'tor'],
-      'mondlicht': ['mond', 'licht'],
+      'donaudampfschifffahrtskapitän': ['do', 'nau', 'dampf', 'schiff', 'fahrts', 'ka', 'pi', 'tän'],
       'beobachtung': ['be', 'ob', 'ach', 'tung'],
-      'extra': ['ex', 'tra'],
-      'wespen': ['wes', 'pen'],
-      'füchse': ['füch', 'se'],
-      'während': ['wäh', 'rend'],
-      'plötzlich': ['plötz', 'lich'],
+      'kiosk': ['ki', 'osk'],
+      'haupttor': ['haupt', 'tor'],
+      'dorfplatz': ['dorf', 'platz'],
+      'nordsturm': ['nord', 'sturm'],
+      'mondlicht': ['mond', 'licht'],
+      'singen': ['sing', 'en'],
+      'längste': ['läng', 'ste'],
+      'klänge': ['kläng', 'e'],
+      'glänzenden': ['glän', 'zen', 'den'],
+      'klingen': ['kling', 'en'],
+      'dunklen': ['dunk', 'len'],
+      'kranke': ['krank', 'e'],
+      'zukunft': ['zu', 'kunft'],
       'pflaumen': ['pflau', 'men'],
       'pfropfen': ['pfrop', 'fen'],
-      'krabben': ['krab', 'ben'],
-      'schnarchen': ['schnar', 'chen'],
-      'springer': ['spring', 'er'],
-      'kämpfen': ['kämp', 'fen'],
-      'dampfenden': ['damp', 'fen', 'den'],
-      'trommeln': ['trom', 'meln'],
-      'dunklen': ['dunk', 'len'],
-      'längste': ['läng', 'ste'],
-      'quirlige': ['quir', 'li', 'ge'],
-      'kiosk': ['ki', 'osk'],
-      'hexe': ['he', 'xe'],
-      'ahnen': ['ah', 'nen'],
-      'knicken': ['knick', 'en'],
-      'blitzen': ['blit', 'zen']
+      'zwölf': ['zwölf'],
+      'vögel': ['vö', 'gel'],
+      'bäume': ['bäu', 'me'],
+      'spitze': ['spit', 'ze'],
+      'extra': ['ex', 'tra'],
+      'text': ['text'],
+      'christ': ['christ']
     };
 
     const VOWEL_CHARS = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü', 'y']);
+
     function isVowelChar(ch) {
-      return VOWEL_CHARS.has(ch.toLowerCase());
+      return Boolean(ch && VOWEL_CHARS.has(ch.toLowerCase()));
     }
 
     /**
-     * Findet alle Vokal-Kerne (inkl. Diphthonge, Doppelvokale und Dehnungs-h) in einem String.
-     * Wird sowohl für die automatische Silbentrennung als auch zur Validierung manueller [...]-Silben genutzt.
+     * Findet alle Vokal-Kerne (inkl. Diphthonge & Dehnungs-h) in einem kleingeschriebenen String.
      */
-    function findVowelNuclei(str) {
-      const lower = str.toLowerCase();
+    function findVowelNuclei(lower) {
       const nuclei = [];
       let i = 0;
       while (i < lower.length) {
+        // 'qu': das 'u' gehört zum Konsonanten 'qu'
         if (lower[i] === 'q' && lower[i + 1] === 'u') {
           i += 2;
           continue;
@@ -1427,7 +1412,7 @@
           }
           nuclei.push({ start, end: i });
         } else {
-          i++;
+          i += 1;
         }
       }
       return nuclei;
@@ -1442,7 +1427,10 @@
       });
     }
 
-    function splitGermanWordIntoSyllables(word) {
+    /**
+     * Automatische deutsche Silbentrennung (ng/nk bleiben intakt in der Vorsilbe).
+     */
+    function splitGermanWordAuto(word) {
       const clean = word.trim();
       if (!clean) return [];
       const lower = clean.toLowerCase();
@@ -1454,10 +1442,11 @@
       const suffixes = ['schaft', 'heit', 'keit', 'ung', 'lich', 'isch', 'chen', 'lein', 'bar', 'sam', 'los', 'tum'];
       for (const suf of suffixes) {
         if (lower.length > suf.length + 2 && lower.endsWith(suf)) {
-          return [
-            ...splitGermanWordIntoSyllables(clean.slice(0, clean.length - suf.length)),
-            clean.slice(clean.length - suf.length)
-          ];
+          const stem = clean.slice(0, clean.length - suf.length);
+          const sufPart = clean.slice(clean.length - suf.length);
+          if (findVowelNuclei(stem.toLowerCase()).length > 0) {
+            return [...splitGermanWordAuto(stem), sufPart];
+          }
         }
       }
 
@@ -1465,20 +1454,23 @@
       for (const pre of prefixes) {
         if (lower.startsWith(pre) && lower.length > pre.length + 2) {
           const rest = lower.slice(pre.length);
-          if ([...rest].some(isVowelChar)) {
-            return [clean.slice(0, pre.length), ...splitGermanWordIntoSyllables(clean.slice(pre.length))];
+          if (findVowelNuclei(rest).length > 0) {
+            const prePart = clean.slice(0, pre.length);
+            const restPart = clean.slice(pre.length);
+            return [prePart, ...splitGermanWordAuto(restPart)];
           }
         }
       }
 
       const nuclei = findVowelNuclei(lower);
-
-      if (nuclei.length <= 1) return [clean];
+      if (nuclei.length <= 1) {
+        return [clean];
+      }
 
       const validOnsets = new Set([
         'schl', 'schm', 'schn', 'schp', 'schr', 'scht', 'schw', 'spr', 'str', 'pfl', 'pfr',
         'sch', 'ch', 'qu', 'ph', 'th', 'pf', 'sp', 'st',
-        'bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gn', 'gr', 'kl', 'kn', 'kr', 'pl', 'pr', 'sk', 'sl', 'sm', 'tr', 'zw'
+        'bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kn', 'kr', 'pl', 'pr', 'sk', 'sl', 'sm', 'tr', 'zw'
       ]);
 
       const splitPoints = [0];
@@ -1487,17 +1479,20 @@
         const cEnd = nuclei[n + 1].start;
         const cluster = lower.slice(cStart, cEnd);
 
-        if (cluster.length <= 1) {
+        if (cluster.length === 0) {
           splitPoints.push(cStart);
-        } else if (cluster.startsWith('ng') || cluster.startsWith('nk')) {
-          // ng und nk bleiben konsequent ungetrennt in der Vorsilbe (ng-e, nk-e, läng-ste, dunk-le)
-          splitPoints.push(cStart + 2);
-        } else if (cluster === 'ck' || cluster === 'tz') {
+        } else if (cluster.length === 1) {
+          splitPoints.push(cStart);
+        } else if (cluster === 'ng' || cluster === 'nk' || cluster === 'ck' || cluster === 'tz') {
+          // ng und nk immer zusammen am Ende der Vorsilbe lassen (ng-e, nk-e)
           splitPoints.push(cEnd);
+        } else if (cluster.startsWith('ng') || cluster.startsWith('nk')) {
+          splitPoints.push(cStart + 2);
         } else {
           let chosenSplit = cEnd - 1;
           for (let k = 0; k < cluster.length; k++) {
-            if (validOnsets.has(cluster.slice(k))) {
+            const candidate = cluster.slice(k);
+            if (validOnsets.has(candidate)) {
               chosenSplit = cStart + k;
               break;
             }
@@ -1516,324 +1511,123 @@
     }
 
     /**
-     * Zerlegt ein Wort mit optionalen manuellen Silbenklammern ([ und ]).
-     * - Jede manuell geklammerte Silbe muss genau eine Vokalfolge (V, CV, VC, CVC) enthalten.
-     * - Bei mehr als einer Vokalfolge (z. B. CVCV, CVCVC), keinem Vokal, fehlerhaften Klammern
-     *   oder vokallosen Reststücken wird die manuelle Angabe ignoriert und automatisch getrennt.
+     * Verarbeitet manuelle Silbenklammern ([...]) in einem Wort.
+     * Jede manuelle Silbe muss exakt eine Vokalfolge besitzen (V, CV, VC oder CVC).
+     * Bei ungültigen Klammern wird das Wort automatisch getrennt und manualIgnored = true gesetzt.
      */
-    function splitWordWithManualBrackets(rawToken) {
-      const cleanWord = rawToken.replace(/[\[\]]/g, '');
+    function splitGermanWordWithBrackets(rawToken) {
       if (!rawToken.includes('[') && !rawToken.includes(']')) {
         return {
-          cleanWord,
-          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
-          ignoredManual: false
+          displayWord: rawToken,
+          syllables: splitGermanWordAuto(rawToken),
+          manualUsed: false,
+          manualIgnored: false
         };
       }
 
+      const plainWord = rawToken.replace(/[\[\]]/g, '');
       const segments = [];
       let i = 0;
-      let malformed = false;
-      let buffer = '';
+      let valid = true;
 
       while (i < rawToken.length) {
-        const ch = rawToken[i];
-        if (ch === '[') {
+        if (rawToken[i] === '[') {
           const closeIdx = rawToken.indexOf(']', i + 1);
-          const nextOpen = rawToken.indexOf('[', i + 1);
-          if (closeIdx === -1 || (nextOpen !== -1 && nextOpen < closeIdx)) {
-            malformed = true;
+          if (closeIdx === -1) {
+            valid = false;
             break;
           }
-          if (buffer) {
-            segments.push({ text: buffer, manual: false });
-            buffer = '';
+          const inner = rawToken.slice(i + 1, closeIdx);
+          if (!inner || inner.includes('[')) {
+            valid = false;
+            break;
           }
-          segments.push({ text: rawToken.slice(i + 1, closeIdx), manual: true });
+          segments.push({ text: inner, manual: true });
           i = closeIdx + 1;
-        } else if (ch === ']') {
-          malformed = true;
+        } else if (rawToken[i] === ']') {
+          valid = false;
           break;
         } else {
-          buffer += ch;
-          i += 1;
+          let nextOpen = rawToken.indexOf('[', i);
+          let nextClose = rawToken.indexOf(']', i);
+          if (nextClose !== -1 && (nextOpen === -1 || nextClose < nextOpen)) {
+            valid = false;
+            break;
+          }
+          const endIdx = nextOpen === -1 ? rawToken.length : nextOpen;
+          segments.push({ text: rawToken.slice(i, endIdx), manual: false });
+          i = endIdx;
         }
       }
-      if (buffer) {
-        segments.push({ text: buffer, manual: false });
-      }
 
-      if (malformed) {
-        return {
-          cleanWord,
-          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
-          ignoredManual: true
-        };
-      }
-
-      // Manuelle Segmente prüfen: nur genau 1 Vokalkern (V, CV, VC, CVC) ist zulässig
-      let ignoredManual = false;
-      const merged = [];
-      for (const seg of segments) {
-        if (seg.manual) {
-          const nuclei = findVowelNuclei(seg.text);
-          if (seg.text.length > 0 && nuclei.length === 1) {
-            merged.push({ text: seg.text, manual: true });
+      if (valid) {
+        for (const seg of segments) {
+          const nucleiCount = findVowelNuclei(seg.text.toLowerCase()).length;
+          if (seg.manual) {
+            // Manuelle Silbe darf ausschließlich genau 1 Vokalfolge haben (V, CV, VC oder CVC)
+            if (nucleiCount !== 1) {
+              valid = false;
+              break;
+            }
           } else {
-            ignoredManual = true;
-            if (seg.text) {
-              if (merged.length > 0 && !merged[merged.length - 1].manual) {
-                merged[merged.length - 1].text += seg.text;
-              } else {
-                merged.push({ text: seg.text, manual: false });
-              }
+            // Reststücke außerhalb der Klammern dürfen nicht vokallos sein
+            if (nucleiCount === 0) {
+              valid = false;
+              break;
             }
           }
-        } else if (seg.text) {
-          if (merged.length > 0 && !merged[merged.length - 1].manual) {
-            merged[merged.length - 1].text += seg.text;
-          } else {
-            merged.push({ text: seg.text, manual: false });
-          }
         }
       }
 
-      // Falls durch eine Klammerung ein vokalloses Reststück (z. B. "K" in "K[ind]") entsteht,
-      // komplett auf automatische Silbentrennung zurückfallen.
-      const hasVowellessBareSegment = merged.some(seg => !seg.manual && findVowelNuclei(seg.text).length === 0);
-      if (hasVowellessBareSegment) {
+      if (!valid || segments.length === 0) {
         return {
-          cleanWord,
-          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
-          ignoredManual: true
+          displayWord: plainWord,
+          syllables: splitGermanWordAuto(plainWord),
+          manualUsed: false,
+          manualIgnored: true
         };
       }
 
-      const entries = [];
-      for (const seg of merged) {
+      const resultSyllables = [];
+      for (const seg of segments) {
         if (seg.manual) {
-          entries.push({ text: seg.text, manual: true });
+          resultSyllables.push(seg.text);
         } else {
-          splitGermanWordIntoSyllables(seg.text).forEach(part => {
-            entries.push({ text: part, manual: false });
-          });
+          resultSyllables.push(...splitGermanWordAuto(seg.text));
         }
-      }
-
-      return { cleanWord, entries, ignoredManual };
-    }
-
-    function analyzeSyllable(rawSyllable) {
-      const s = rawSyllable.toLowerCase();
-      const notes = [];
-
-      let vStart = -1;
-      let vEnd = -1;
-      for (let i = 0; i < s.length; i++) {
-        if (s[i] === 'q' && s[i + 1] === 'u') {
-          i++;
-          continue;
-        }
-        if (isVowelChar(s[i])) {
-          vStart = i;
-          const two = s.slice(i, i + 2);
-          if (['ei', 'ai', 'ey', 'ay', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo'].includes(two)) {
-            vEnd = i + 2;
-          } else {
-            vEnd = i + 1;
-          }
-          if (s[vEnd] === 'h' && (vEnd + 1 >= s.length || !isVowelChar(s[vEnd + 1]))) {
-            vEnd += 1;
-          }
-          break;
-        }
-      }
-
-      if (vStart === -1) {
-        return {
-          raw: rawSyllable,
-          onset: parseConsonants(s, true, notes),
-          vowel: 'e',
-          isLong: false,
-          coda: [],
-          flowType: 'plane',
-          notes: ['Konsonantisches Kürzel']
-        };
-      }
-
-      const rawOnset = s.slice(0, vStart);
-      const rawVowel = s.slice(vStart, vEnd);
-      const rawCoda = s.slice(vEnd);
-
-      const onset = parseConsonants(rawOnset, true, notes);
-      const { vowel, isLong } = parseVowel(rawVowel, notes);
-      const coda = parseConsonants(rawCoda, false, notes);
-
-      const hasOnset = onset.length > 0;
-      const hasCoda = coda.length > 0;
-      const flowType = hasOnset && hasCoda ? 'z-flow' : 'plane';
-
-      if (flowType === 'plane') {
-        notes.push('Vokalebene (L → R): stufenloser Übergang auf y = 50');
-      } else {
-        notes.push('Kompakt-Z-Block (CVC): Anlaut L→R · Vokal R→L · Auslaut L→R');
       }
 
       return {
-        raw: rawSyllable,
-        onset,
-        vowel,
-        isLong,
-        coda,
-        flowType,
-        notes
+        displayWord: plainWord,
+        syllables: resultSyllables,
+        manualUsed: true,
+        manualIgnored: false
       };
     }
 
-    function parseVowel(v, notes) {
-      switch (v) {
-        case 'ie': case 'ih': case 'ieh':
-          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von i');
-          return { vowel: 'i', isLong: true };
-        case 'i': case 'y':
-          return { vowel: 'i', isLong: false };
-        case 'ee': case 'eh':
-          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von e');
-          return { vowel: 'e', isLong: true };
-        case 'e':
-          return { vowel: 'e', isLong: false };
-        case 'äh':
-          notes.push('Umlaut ä (a + ○ oben) + Dehnung (#12)');
-          return { vowel: 'ä', isLong: true };
-        case 'ä':
-          notes.push('Konsistenter Umlaut: Basis a + ○ oben');
-          return { vowel: 'ä', isLong: false };
-        case 'ei': case 'ai': case 'ey': case 'ay':
-          return { vowel: 'ei', isLong: false };
-        case 'eu': case 'äu':
-          notes.push('Konsistenter Umlaut: Basis au + ○ oben');
-          return { vowel: 'eu', isLong: false };
-        case 'aa': case 'ah':
-          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von a');
-          return { vowel: 'a', isLong: true };
-        case 'a':
-          return { vowel: 'a', isLong: false };
-        case 'oo': case 'oh':
-          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von o');
-          return { vowel: 'o', isLong: true };
-        case 'o':
-          return { vowel: 'o', isLong: false };
-        case 'uh':
-          notes.push('Dehnung (#12): Kreis ○ am Endpunkt von u');
-          return { vowel: 'u', isLong: true };
-        case 'u':
-          return { vowel: 'u', isLong: false };
-        case 'öh':
-          notes.push('Umlaut ö (o + ○ oben) + Dehnung (#12)');
-          return { vowel: 'ö', isLong: true };
-        case 'ö':
-          notes.push('Konsistenter Umlaut: Basis o + ○ oben');
-          return { vowel: 'ö', isLong: false };
-        case 'üh':
-          notes.push('Umlaut ü (u + ○ oben) + Dehnung (#12)');
-          return { vowel: 'ü', isLong: true };
-        case 'ü':
-          notes.push('Konsistenter Umlaut: Basis u + ○ oben');
-          return { vowel: 'ü', isLong: false };
-        case 'au':
-          return { vowel: 'au', isLong: false };
-        default:
-          return { vowel: 'e', isLong: false };
+    function mapVowelToId(rawV) {
+      switch (rawV) {
+        case 'ie': case 'ih': case 'ieh': return { vowel: 'i', isLong: true };
+        case 'i': case 'y': return { vowel: 'i', isLong: false };
+        case 'ee': case 'eh': return { vowel: 'e', isLong: true };
+        case 'e': return { vowel: 'e', isLong: false };
+        case 'aa': case 'ah': return { vowel: 'a', isLong: true };
+        case 'a': return { vowel: 'a', isLong: false };
+        case 'oo': case 'oh': return { vowel: 'o', isLong: true };
+        case 'o': return { vowel: 'o', isLong: false };
+        case 'uh': return { vowel: 'u', isLong: true };
+        case 'u': return { vowel: 'u', isLong: false };
+        case 'äh': return { vowel: 'ä', isLong: true };
+        case 'ä': return { vowel: 'ä', isLong: false };
+        case 'öh': return { vowel: 'ö', isLong: true };
+        case 'ö': return { vowel: 'ö', isLong: false };
+        case 'üh': return { vowel: 'ü', isLong: true };
+        case 'ü': return { vowel: 'ü', isLong: false };
+        case 'ei': case 'ai': case 'ey': case 'ay': return { vowel: 'ei', isLong: false };
+        case 'au': return { vowel: 'au', isLong: false };
+        case 'eu': case 'äu': return { vowel: 'eu', isLong: false };
+        default: return { vowel: 'e', isLong: false };
       }
-    }
-
-    function parseConsonants(str, isOnset, notes) {
-      if (!str) return [];
-      const res = [];
-      let i = 0;
-
-      while (i < str.length) {
-        const rem = str.slice(i);
-
-        if (rem.startsWith('sch')) {
-          res.push('sch');
-          i += 3;
-          continue;
-        }
-        if (rem.startsWith('chs')) {
-          res.push('k', 's');
-          i += 3;
-          continue;
-        }
-
-        const two = rem.slice(0, 2);
-        if (two === 'ch') { res.push('ch'); i += 2; continue; }
-        if (two === 'ng') { res.push('ng'); i += 2; continue; }
-        if (two === 'nk') { res.push('nk'); i += 2; continue; }
-        if (two === 'pf') { res.push('pf'); i += 2; continue; }
-        if (two === 'st' && isOnset && i === 0) { res.push('st'); i += 2; continue; }
-        if (two === 'sp' && isOnset && i === 0) { res.push('sp'); i += 2; continue; }
-        if (two === 'qu') { res.push('qu'); i += 2; continue; }
-        if (two === 'ck') { res.push('k');  i += 2; continue; }
-        if (two === 'tz') { res.push('z');  i += 2; continue; }
-        if (two === 'ph') { res.push('f');  i += 2; continue; }
-        if (two === 'th') { res.push('t');  i += 2; continue; }
-        if (two === 'dt') { res.push('t');  i += 2; continue; }
-
-        if (rem.length >= 2 && rem[0] === rem[1]) {
-          const single = mapSingleConsonant(rem[0]);
-          if (single) {
-            res.push(single);
-            i += 2;
-            continue;
-          }
-        }
-
-        const ch = rem[0];
-        if (ch === 'x') {
-          res.push('k', 's');
-          i += 1;
-          continue;
-        }
-        const mapped = mapSingleConsonant(ch);
-        if (mapped) {
-          res.push(mapped);
-        }
-        i += 1;
-      }
-
-      // Hinweis auf Einfach-/Mehrfachschachtelung oder gemeinsame Vertikalstriche ergänzen
-      let idxNote = 0;
-      while (idxNote < res.length) {
-        const c1 = CONSONANT_BY_ID[res[idxNote]];
-        if (c1 && c1.isContainer && idxNote + 1 < res.length && CONSONANT_BY_ID[res[idxNote + 1]]) {
-          const chain = [c1];
-          let j = idxNote + 1;
-          while (j < res.length && CONSONANT_BY_ID[res[j]] && chain[chain.length - 1].isContainer) {
-            chain.push(CONSONANT_BY_ID[res[j]]);
-            j += 1;
-          }
-          if (chain.length >= 3) {
-            notes.push(`Mehrfachschachtelung: ${chain.slice().reverse().map(c => c.label).join(' in ')}`);
-          } else {
-            notes.push(`Hohlform-Schachtelung: ${chain[1].label} in ${chain[0].label}`);
-          }
-          idxNote = j;
-          continue;
-        }
-        if (idxNote > 0) {
-          const prevC = CONSONANT_BY_ID[res[idxNote - 1]];
-          const pairKey = prevC && c1 ? `${prevC.id}+${c1.id}` : '';
-          if (prevC && c1 && prevC.rightVert && c1.leftVert) {
-            notes.push(`Geteilter Einzelstrich: ${prevC.label} + ${c1.label}`);
-          } else if (DIRECT_DOCK_RULES[pairKey]) {
-            notes.push(`${DIRECT_DOCK_RULES[pairKey].label}: ${prevC.label} + ${c1.label}`);
-          }
-        }
-        idxNote += 1;
-      }
-
-      return res;
     }
 
     function mapSingleConsonant(ch) {
@@ -1859,26 +1653,107 @@
     }
 
     /**
-     * ============================================================================
-     * 8. APPLIKATIONSZUSTAND & UI-RENDERING
-     * ============================================================================
+     * Zerlegt eine Konsonantensequenz in Zeichen-IDs.
+     * st (#18) und sp (#19) greifen nur am Silbenanfang (isOnset = true);
+     * am Silbenende werden sie als s + t bzw. s + p dargestellt (Mehrfachschachtelung).
      */
-    const state = {
-      text: 'Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge.',
-      lang: 'de', // 'de' | 'en'
-      nib: 'regular', // 'fine' | 'regular' | 'bold'
-      pdfSize: 'large', // 'large' | 'compact'
-      showGuides: true,
-      showLabels: true,
-      showColors: true,
-      selectedWordIdx: 0,
-      selectedSyllableIdx: 0,
-      catalogFilter: null, // { type: 'vowel'|'consonant', id: string, label: string, num: string } | null
-      parsedItems: []
-    };
+    function parseConsonantSequence(str, isOnset) {
+      if (!str) return [];
+      const res = [];
+      let i = 0;
+
+      while (i < str.length) {
+        const rem = str.slice(i);
+
+        if (rem.startsWith('sch')) {
+          res.push('sch');
+          i += 3;
+          continue;
+        }
+        if (rem.startsWith('chs')) {
+          res.push('k', 's');
+          i += 3;
+          continue;
+        }
+
+        const two = rem.slice(0, 2);
+        if (two === 'ch') { res.push('ch'); i += 2; continue; }
+        if (two === 'ng') { res.push('ng'); i += 2; continue; }
+        if (two === 'nk') { res.push('nk'); i += 2; continue; }
+        if (two === 'pf') { res.push('pf'); i += 2; continue; }
+        if (two === 'qu') { res.push('qu'); i += 2; continue; }
+        if (two === 'ck') { res.push('k'); i += 2; continue; }
+        if (two === 'tz') { res.push('z'); i += 2; continue; }
+        if (two === 'ph') { res.push('f'); i += 2; continue; }
+        if (two === 'th') { res.push('t'); i += 2; continue; }
+        if (two === 'dt') { res.push('t'); i += 2; continue; }
+
+        if (isOnset && two === 'st') { res.push('st'); i += 2; continue; }
+        if (isOnset && two === 'sp') { res.push('sp'); i += 2; continue; }
+
+        // Doppelkonsonanten zu einem Zeichen zusammenfassen
+        if (rem.length >= 2 && rem[0] === rem[1]) {
+          const single = mapSingleConsonant(rem[0]);
+          if (single) {
+            res.push(single);
+            i += 2;
+            continue;
+          }
+        }
+
+        const ch = rem[0];
+        if (ch === 'x') {
+          res.push('k', 's');
+          i += 1;
+          continue;
+        }
+
+        const mapped = mapSingleConsonant(ch);
+        if (mapped) res.push(mapped);
+        i += 1;
+      }
+
+      return res;
+    }
+
+    function analyzeSyllable(raw) {
+      const lower = raw.toLowerCase();
+      const nuclei = findVowelNuclei(lower);
+
+      if (nuclei.length === 0) {
+        const cons = parseConsonantSequence(lower, true);
+        return {
+          raw,
+          onset: cons,
+          vowel: 'e',
+          isLong: false,
+          coda: [],
+          flowType: 'plane'
+        };
+      }
+
+      const nuc = nuclei[0];
+      const rawOnset = lower.slice(0, nuc.start);
+      const rawVowel = lower.slice(nuc.start, nuc.end);
+      const rawCoda = lower.slice(nuc.end);
+
+      const onset = parseConsonantSequence(rawOnset, true);
+      const { vowel, isLong } = mapVowelToId(rawVowel);
+      const coda = parseConsonantSequence(rawCoda, false);
+      const flowType = onset.length > 0 && coda.length > 0 ? 'z-flow' : 'plane';
+
+      return {
+        raw,
+        onset,
+        vowel,
+        isLong,
+        coda,
+        flowType
+      };
+    }
 
     // ----------------------------------------------------------------------------
-    // 8B. UI-ÜBERSETZUNGEN (DE / EN)
+    // 7. INTERNATIONALISIERUNG (DE / EN) & APPLIKATIONS-ZUSTAND
     // ----------------------------------------------------------------------------
     const I18N = {
       de: {
@@ -1889,12 +1764,11 @@
         legendZ: 'Kompakt-Z-Block',
         editorLabel: 'Deutscher Eingabetext (Live-Silbenfluss)',
         editorBracketHint: 'Tipp: Manuelle Silben per [Klammern], z. B. Be[ob]achtung',
-        editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein (manuelle Silben mit […]) …',
+        editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein …',
         pdfSizeLarge: 'Groß',
         pdfSizeCompact: 'Kompakt (12pt)',
         btnExportPdf: 'PDF-Export',
         btnExportPdfBusy: 'Erstelle PDF …',
-        btnExportPdfTitle: 'Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)',
         btnCopyFormula: 'Silbenformel kopieren',
         btnClear: 'Leeren',
         presetsLabel: 'Testsätze:',
@@ -1905,8 +1779,6 @@
         presetS5: '5 · Liquide & Umlaute',
         presetS6: '6 · Nasale & Dehnungen',
         presetS7: '7 · Sondercluster & […]',
-        manualIgnoredBadge: 'Ungültige […] ignoriert (Automatik aktiv)',
-        manualSyllableBadge: 'Manuelle Silbe […]',
         statLatinLabel: 'Lateinische Zeichen',
         noSpaceShort: 'o. Lz.',
         wordsShort: 'W.',
@@ -1923,6 +1795,7 @@
         toggleLabels: 'Silbentext',
         toggleColors: 'Farben',
         canvasHeading: 'Kalligrafisches Satzbild',
+        manualIgnoredBadge: 'Ungültige […] ignoriert (Automatik aktiv)',
         clearFilter: 'Aufheben',
         inspectorHeading: 'Silben-Inspektor',
         catalogEyebrow: 'Vollständiges Zeicheninventar (#01 – #36 · Konsistente Vokale & Hohlformen)',
@@ -1931,180 +1804,136 @@
         resetHighlight: 'Hervorhebung zurücksetzen',
         footerLeft: 'SILBENFLUSS-36 // Konsistente Vokale & Hohlform-Kursiv',
         footerRight: 'Vokalebene (CV · VC · V) vs. Kompakt-Z-Block (CVC)',
-        emptyCanvas: 'Gib oben einen deutschen Text ein, um den Silbenfluss zu erzeugen.',
-        emptyInspector: 'Keine Silbe ausgewählt.',
+        emptyCanvas: 'Tippe oben ein deutsches Wort oder einen Satz ein, um die Silbenfluss-Symbole zu erzeugen.',
+        noSyllableSelected: 'Kein Silbenblock ausgewählt.',
         wordLabel: 'Wort',
         syllableLabel: 'Silbe',
-        openInInspector: 'im Inspektor öffnen',
-        flowPlaneBadge: 'Vokalebene · Direktzug L → R',
-        flowZBadge: 'Kompakt-Z-Block · L→R / R→L / L→R',
-        secOnset: '1. Anfangskonsonanten (L → R)',
-        secVowel: '2. Horizontaler Vokal',
-        secCoda: '3. Abschlusskonsonanten (L → R)',
-        noOnset: 'Kein Anlaut (direkter Vokalstart)',
-        noCoda: 'Kein Auslaut (offene Silbe)',
-        longSuffix: '+ #12 Dehnung (○ am Endpunkt)',
-        containerTag: 'Hohlform',
-        catVowels: 'Horizontal-Vokale (#01 – #12 · Einheitlicher Umlaut-Kreis ○ oben & Dehnung am Endpunkt)',
-        catTriangles: 'Dreiecke (#13 – #16 · Ecke-zu-Ecke-Anschluss)',
-        catDiamonds: 'Zischlaut-Rauten (#17 – #19 · sch, st, sp)',
-        catSquares: 'Quadrate, U-Formen & Kreuz (#20 – #23)',
-        catHooks: 'Rechte Winkel (#24 – #26 · geteilte Vertikalstriche)',
-        catArcs: 'Halbkreise (#27 – #29 · ng, nk, qu)',
-        catOvals: 'Kreise & Ellipsen (#30 – #32 · s, w, h)',
-        catAngles: 'Spitze Diagonalwinkel (#33 – #36 · k, g, r, j)',
-        toastCopied: 'Silbenfluss-Formel kopiert',
-        toastCopyFailed: 'Kopieren fehlgeschlagen',
-        toastEnterText: 'Bitte zuerst Text eingeben',
-        toastPdfLoading: 'PDF-Bibliothek wird noch geladen …',
-        toastPdfDoneLargeColor: 'PDF exportiert (groß, farbig, ohne Text)',
-        toastPdfDoneLargeMono: 'PDF exportiert (groß, schwarz-weiß, ohne Text)',
-        toastPdfDoneCompactColor: 'PDF exportiert (kompakt 12pt, farbig, ohne Text)',
-        toastPdfDoneCompactMono: 'PDF exportiert (kompakt 12pt, schwarz-weiß, ohne Text)',
-        toastPdfFailed: 'PDF-Export fehlgeschlagen'
+        flowPlaneDesc: 'Vokalebene (L → R · ohne Stufe)',
+        flowZDesc: 'Kompakt-Z-Block (Oben L→R · Mitte R→L · Unten L→R)',
+        onsetTitle: '1. Anlaut',
+        vowelTitle: '2. Horizontal-Vokal',
+        codaTitle: '3. Auslaut',
+        noneOnset: 'Kein Anlaut (Vokalbeginn)',
+        noneCoda: 'Offene Silbe (kein Auslaut)',
+        lengthenedTag: '+ Dehnung #12 (○ am Endpunkt)',
+        toastCopied: 'Silbenformel in die Zwischenablage kopiert',
+        toastCopyFail: 'Kopieren nicht möglich',
+        toastPdfEmpty: 'Kein Text zum Exportieren vorhanden',
+        toastPdfDone: 'PDF heruntergeladen',
+        toastPdfErr: 'PDF-Export fehlgeschlagen',
+        filterPrefix: 'Filter:',
+        catVowelsBase: 'A · Basis-Vokale (#01 – #07)',
+        catVowelsUmlaut: 'B · Umlaute & Dehnung (#08 – #12 · einheitlich ○ oben)',
+        catConsTriangles: 'C · Dreiecke (#13 – #16 · Ecke-zu-Ecke)',
+        catConsDiamonds: 'D · Rautenfamilie (#17 – #19 · sch / st / sp)',
+        catConsSquares: 'E · Quadrate, U-Konturen & Kreuz (#20 – #23)',
+        catConsHooks: 'F · Rechte Winkel (#24 – #26 · geteilte Vertikalen)',
+        catConsArcs: 'G · Halbkreise (#27 – #29 · ng / nk / qu)',
+        catConsOvals: 'H · Kreise & Ellipsen (#30 – #32)',
+        catConsAngles: 'I · Spitze Diagonalwinkel (#33 – #36)'
       },
       en: {
         badgeTop: 'SILBENFLUSS-36 · HOLLOW-FORM CURSIVE',
         badgeSub: '12 Consistent Horizontal Vowels · 24 Hollow-Form Consonants',
-        headerDesc: 'Compact line & hollow-form script for German: umlauts consistently add a single open circle (<span class="font-mono text-vermilion font-medium">○</span>) on top, vowel-plane syllables connect seamlessly without steps, and matching vertical strokes merge.',
-        legendPlane: 'Vowel plane',
-        legendZ: 'Compact Z-block',
+        headerDesc: 'Compact line-and-hollow-form script: umlauts consistently add one circle (<span class="font-mono text-vermilion font-medium">○</span>) on top, vowel-plane syllables connect without steps, and shared vertical strokes merge seamlessly.',
+        legendPlane: 'Vowel Plane',
+        legendZ: 'Compact Z-Block',
         editorLabel: 'German Input Text (Live Syllable Flow)',
-        editorBracketHint: 'Tip: Manual syllables via [brackets], e.g. Be[ob]achtung',
-        editorPlaceholder: 'Type a German word or sentence (manual syllables with […]) …',
+        editorBracketHint: 'Tip: Force syllables via [brackets], e.g. Be[ob]achtung',
+        editorPlaceholder: 'Type a German word or sentence …',
         pdfSizeLarge: 'Large',
         pdfSizeCompact: 'Compact (12pt)',
         btnExportPdf: 'Export PDF',
-        btnExportPdfBusy: 'Creating PDF …',
-        btnExportPdfTitle: 'Exports symbols only as an A4 PDF (without Latin text)',
-        btnCopyFormula: 'Copy syllable formula',
+        btnExportPdfBusy: 'Building PDF …',
+        btnCopyFormula: 'Copy Formula',
         btnClear: 'Clear',
-        presetsLabel: 'Test sentences:',
-        presetS1: '1 · Sample',
-        presetS2: '2 · Onset clusters',
-        presetS3: '3 · Corners & cross',
-        presetS4: '4 · Coda clusters',
-        presetS5: '5 · Liquids & umlauts',
-        presetS6: '6 · Nasals & length',
+        presetsLabel: 'Test Sentences:',
+        presetS1: '1 · Sample Sentence',
+        presetS2: '2 · Onset Clusters',
+        presetS3: '3 · Corners & Cross',
+        presetS4: '4 · Coda Clusters',
+        presetS5: '5 · Liquids & Umlauts',
+        presetS6: '6 · Nasals & Length',
         presetS7: '7 · Special & […]',
-        manualIgnoredBadge: 'Invalid […] ignored (auto-split active)',
-        manualSyllableBadge: 'Manual syllable […]',
         statLatinLabel: 'Latin Characters',
         noSpaceShort: 'no sp.',
         wordsShort: 'w.',
-        statBlocksLabel: 'Syllable Blocks',
+        statBlocksLabel: 'Silbenfluss Blocks',
         singleStrokes: 'single strokes',
-        statPlaneLabel: 'Vowel plane',
-        statZLabel: 'Z-flow',
+        statPlaneLabel: 'Vowel Plane',
+        statZLabel: 'Z-Flow',
         statCompressionLabel: 'Compression',
-        nibLabel: 'Nib weight:',
+        nibLabel: 'Nib Weight:',
         nibFine: 'Fine',
-        nibRegular: 'Regular',
+        nibRegular: 'Medium',
         nibBold: 'Bold',
         toggleGuides: 'Guidelines',
-        toggleLabels: 'Syllable text',
+        toggleLabels: 'Syllable Text',
         toggleColors: 'Colors',
         canvasHeading: 'Calligraphic Typesetting',
+        manualIgnoredBadge: 'Invalid […] ignored (auto active)',
         clearFilter: 'Clear',
         inspectorHeading: 'Syllable Inspector',
         catalogEyebrow: 'Complete Character Inventory (#01 – #36 · Consistent Vowels & Hollow Forms)',
         catalogHeading: '36-Character Reference Catalog',
-        catalogDesc: 'All 12 horizontal vowels (with a unified umlaut circle ○ above and endpoint lengthening circle) plus all 24 hollow-form consonants. Click any character to highlight all occurrences in the text.',
+        catalogDesc: 'All 12 horizontal vowels (with unified top umlaut circle ○ and endpoint lengthening circle) plus all 24 hollow-form consonants. Click any glyph to highlight all occurrences in the text.',
         resetHighlight: 'Reset highlight',
         footerLeft: 'SILBENFLUSS-36 // Consistent Vowels & Hollow-Form Cursive',
-        footerRight: 'Vowel plane (CV · VC · V) vs. Compact Z-block (CVC)',
-        emptyCanvas: 'Enter German text above to generate the syllable flow.',
-        emptyInspector: 'No syllable selected.',
+        footerRight: 'Vowel Plane (CV · VC · V) vs. Compact Z-Block (CVC)',
+        emptyCanvas: 'Type a German word or sentence above to generate Silbenfluss symbols.',
+        noSyllableSelected: 'No syllable block selected.',
         wordLabel: 'Word',
         syllableLabel: 'Syllable',
-        openInInspector: 'open in inspector',
-        flowPlaneBadge: 'Vowel plane · Direct L → R',
-        flowZBadge: 'Compact Z-block · L→R / R→L / L→R',
-        secOnset: '1. Onset consonants (L → R)',
-        secVowel: '2. Horizontal vowel',
-        secCoda: '3. Coda consonants (L → R)',
-        noOnset: 'No onset (direct vowel start)',
-        noCoda: 'No coda (open syllable)',
-        longSuffix: '+ #12 Lengthening (○ at endpoint)',
-        containerTag: 'Container',
-        catVowels: 'Horizontal Vowels (#01 – #12 · Unified Umlaut Circle ○ Above & Endpoint Lengthening)',
-        catTriangles: 'Triangles (#13 – #16 · Corner-to-Corner Connections)',
-        catDiamonds: 'Sibilant Diamonds (#17 – #19 · sch, st, sp)',
-        catSquares: 'Squares, U-Shapes & Cross (#20 – #23)',
-        catHooks: 'Right Angles (#24 – #26 · Shared Vertical Strokes)',
-        catArcs: 'Semicircles (#27 – #29 · ng, nk, qu)',
-        catOvals: 'Circles & Ellipses (#30 – #32 · s, w, h)',
-        catAngles: 'Acute Diagonal Angles (#33 – #36 · k, g, r, j)',
-        toastCopied: 'Syllable formula copied',
-        toastCopyFailed: 'Copy failed',
-        toastEnterText: 'Please enter text first',
-        toastPdfLoading: 'PDF library is still loading …',
-        toastPdfDoneLargeColor: 'PDF exported (large, color, symbols only)',
-        toastPdfDoneLargeMono: 'PDF exported (large, B&W, symbols only)',
-        toastPdfDoneCompactColor: 'PDF exported (compact 12pt, color, symbols only)',
-        toastPdfDoneCompactMono: 'PDF exported (compact 12pt, B&W, symbols only)',
-        toastPdfFailed: 'PDF export failed'
+        flowPlaneDesc: 'Vowel Plane (L → R · step-free)',
+        flowZDesc: 'Compact Z-Block (Top L→R · Mid R→L · Bot L→R)',
+        onsetTitle: '1. Onset',
+        vowelTitle: '2. Horizontal Vowel',
+        codaTitle: '3. Coda',
+        noneOnset: 'No onset (vowel start)',
+        noneCoda: 'Open syllable (no coda)',
+        lengthenedTag: '+ Lengthening #12 (○ at endpoint)',
+        toastCopied: 'Syllable formula copied to clipboard',
+        toastCopyFail: 'Could not copy to clipboard',
+        toastPdfEmpty: 'No text available to export',
+        toastPdfDone: 'PDF downloaded',
+        toastPdfErr: 'PDF export failed',
+        filterPrefix: 'Filter:',
+        catVowelsBase: 'A · Base Vowels (#01 – #07)',
+        catVowelsUmlaut: 'B · Umlauts & Lengthening (#08 – #12 · unified ○ top)',
+        catConsTriangles: 'C · Triangles (#13 – #16 · corner-to-corner)',
+        catConsDiamonds: 'D · Diamond Family (#17 – #19 · sch / st / sp)',
+        catConsSquares: 'E · Squares, U-Forms & Cross (#20 – #23)',
+        catConsHooks: 'F · Right Angles (#24 – #26 · shared verticals)',
+        catConsArcs: 'G · Semicircles (#27 – #29 · ng / nk / qu)',
+        catConsOvals: 'H · Circles & Ellipses (#30 – #32)',
+        catConsAngles: 'I · Acute Diagonal Angles (#33 – #36)'
       }
+    };
+
+    const NIB_WIDTHS = {
+      fine: 1.9,
+      regular: 2.5,
+      bold: 3.3
+    };
+
+    const state = {
+      lang: 'de',
+      text: 'Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge.',
+      nib: 'regular',
+      showGuides: true,
+      showLabels: true,
+      showColors: true,
+      pdfSize: 'large', // 'large' | 'compact'
+      selectedWordIdx: 0,
+      selectedSylIdx: 0,
+      catalogFilter: null, // { kind: 'vowel' | 'consonant', id: string, num: string, label: string }
+      parsedItems: [],
+      anyManualIgnored: false
     };
 
     function t(key) {
       return (I18N[state.lang] && I18N[state.lang][key]) || I18N.de[key] || key;
     }
-
-    function getVowelLabel(v) {
-      return state.lang === 'en' && v.labelEn ? v.labelEn : v.label;
-    }
-
-    function getVowelDirLabel(v) {
-      return state.lang === 'en' && v.dirLabelEn ? v.dirLabelEn : v.dirLabel;
-    }
-
-    function getVowelDesc(v) {
-      return state.lang === 'en' && v.descEn ? v.descEn : v.desc;
-    }
-
-    function getConsonantDesc(c) {
-      return state.lang === 'en' && c.descEn ? c.descEn : c.desc;
-    }
-
-    function applyLanguage() {
-      document.documentElement.lang = state.lang;
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t(el.dataset.i18n);
-      });
-      document.querySelectorAll('[data-i18n-html]').forEach(el => {
-        el.innerHTML = t(el.dataset.i18nHtml);
-      });
-      const editor = document.getElementById('editor-input');
-      if (editor) editor.placeholder = t('editorPlaceholder');
-      const pdfBtn = document.getElementById('btn-export-pdf');
-      if (pdfBtn) pdfBtn.title = t('btnExportPdfTitle');
-
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        const active = btn.dataset.lang === state.lang;
-        if (active) {
-          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
-          btn.classList.remove('text-inkMuted');
-        } else {
-          btn.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
-          btn.classList.add('text-inkMuted');
-        }
-      });
-
-      renderReferenceCatalog();
-      updateFilterUI();
-      renderSentenceCanvas();
-      renderInspector();
-    }
-
-    // ----------------------------------------------------------------------------
-    // 8C. HILFSFUNKTIONEN, TEXT-PARSER & GESAMT-RENDERING
-    // ----------------------------------------------------------------------------
-    const NIB_WIDTHS = {
-      fine: 1.8,
-      regular: 2.5,
-      bold: 3.3
-    };
 
     function escapeHtml(str) {
       return String(str)
@@ -2128,37 +1957,61 @@
       }, 2200);
     }
 
-    function syllableMatchesFilter(syl, filter) {
-      if (!filter) return true;
-      if (filter.type === 'vowel') {
-        if (filter.id === 'long') return Boolean(syl.isLong);
-        return syl.vowel === filter.id;
-      }
-      if (filter.type === 'consonant') {
-        return syl.onset.includes(filter.id) || syl.coda.includes(filter.id);
-      }
-      return true;
+    function applyLanguage(lang) {
+      state.lang = lang === 'en' ? 'en' : 'de';
+      document.documentElement.lang = state.lang;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key && I18N[state.lang][key]) {
+          el.textContent = I18N[state.lang][key];
+        }
+      });
+
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        if (key && I18N[state.lang][key]) {
+          el.innerHTML = I18N[state.lang][key];
+        }
+      });
+
+      const editor = document.getElementById('editor-input');
+      if (editor) editor.placeholder = t('editorPlaceholder');
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === state.lang;
+        btn.classList.toggle('bg-paperCard', active);
+        btn.classList.toggle('text-ink', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-inkMuted', !active);
+      });
+
+      renderCatalog();
+      renderAll();
     }
 
+    // ----------------------------------------------------------------------------
+    // 8. TEXT-PARSING, FILTERING & UI-RENDERING
+    // ----------------------------------------------------------------------------
     function parseInputText(text) {
+      // Tokenisiere in Wörter (inkl. eckiger Klammern [ ]) und Satzzeichen
       const tokens = text.match(/[A-Za-zÄÖÜäöüß\[\]]+|[^\sA-Za-zÄÖÜäöüß\[\]]+/g) || [];
       const items = [];
       let wordCounter = 0;
+      let anyIgnored = false;
 
       for (const token of tokens) {
         if (/[A-Za-zÄÖÜäöüß]/.test(token)) {
-          const { cleanWord, entries, ignoredManual } = splitWordWithManualBrackets(token);
-          const syllables = entries.map(entry => {
-            const syl = analyzeSyllable(entry.text);
-            syl.isManual = entry.manual;
-            return syl;
-          });
+          const splitRes = splitGermanWordWithBrackets(token);
+          if (splitRes.manualIgnored) anyIgnored = true;
+          const syllables = splitRes.syllables.map(analyzeSyllable);
           items.push({
             type: 'word',
             wordIndex: wordCounter++,
-            rawWord: cleanWord,
-            ignoredManual,
-            syllables
+            rawWord: splitRes.displayWord,
+            syllables,
+            manualUsed: splitRes.manualUsed,
+            manualIgnored: splitRes.manualIgnored
           });
         } else {
           items.push({
@@ -2167,32 +2020,41 @@
           });
         }
       }
-      return items;
+
+      return { items, anyIgnored };
+    }
+
+    function syllableMatchesFilter(syl, filter) {
+      if (!filter) return true;
+      if (filter.kind === 'vowel') {
+        if (filter.id === 'long') return Boolean(syl.isLong);
+        return syl.vowel === filter.id;
+      }
+      if (filter.kind === 'consonant') {
+        return syl.onset.includes(filter.id) || syl.coda.includes(filter.id);
+      }
+      return true;
     }
 
     function renderAll() {
-      state.parsedItems = parseInputText(state.text);
+      const parsed = parseInputText(state.text);
+      state.parsedItems = parsed.items;
+      state.anyManualIgnored = parsed.anyIgnored;
+
+      const ignoredPill = document.getElementById('manual-ignored-pill');
+      if (ignoredPill) {
+        ignoredPill.classList.toggle('hidden', !state.anyManualIgnored);
+        ignoredPill.classList.toggle('inline-flex', state.anyManualIgnored);
+      }
 
       const plainText = state.text.replace(/[\[\]]/g, '');
       const latinChars = plainText.length;
       const latinNoSpace = plainText.replace(/\s+/g, '').length;
-      const wordItems = state.parsedItems.filter(item => item.type === 'word');
-      const allSyllables = wordItems.flatMap(w => w.syllables);
-      const totalBlocks = allSyllables.length;
-      const planeCount = allSyllables.filter(s => s.flowType === 'plane').length;
+      const wordItems = state.parsedItems.filter(it => it.type === 'word');
+      const allSyls = wordItems.flatMap(w => w.syllables);
+      const totalBlocks = allSyls.length;
+      const planeCount = allSyls.filter(s => s.flowType === 'plane').length;
       const zCount = totalBlocks - planeCount;
-      const hasIgnoredManual = wordItems.some(w => w.ignoredManual);
-
-      const ignoredPill = document.getElementById('manual-ignored-pill');
-      if (ignoredPill) {
-        if (hasIgnoredManual) {
-          ignoredPill.classList.remove('hidden');
-          ignoredPill.classList.add('inline-flex');
-        } else {
-          ignoredPill.classList.add('hidden');
-          ignoredPill.classList.remove('inline-flex');
-        }
-      }
 
       document.getElementById('stat-latin').textContent = latinChars;
       document.getElementById('stat-nospace').textContent = latinNoSpace;
@@ -2214,13 +2076,13 @@
 
       if (wordItems.length === 0) {
         state.selectedWordIdx = 0;
-        state.selectedSyllableIdx = 0;
+        state.selectedSylIdx = 0;
       } else {
         if (state.selectedWordIdx >= wordItems.length) {
           state.selectedWordIdx = 0;
-          state.selectedSyllableIdx = 0;
-        } else if (state.selectedSyllableIdx >= wordItems[state.selectedWordIdx].syllables.length) {
-          state.selectedSyllableIdx = 0;
+          state.selectedSylIdx = 0;
+        } else if (state.selectedSylIdx >= wordItems[state.selectedWordIdx].syllables.length) {
+          state.selectedSylIdx = 0;
         }
       }
 
@@ -2231,86 +2093,69 @@
 
     function updateFilterUI() {
       const pill = document.getElementById('catalog-filter-pill');
-      const pillText = document.getElementById('catalog-filter-text');
-      const resetBottom = document.getElementById('btn-reset-filter-bottom');
+      const textEl = document.getElementById('catalog-filter-text');
+      const bottomBtn = document.getElementById('btn-reset-filter-bottom');
 
       if (state.catalogFilter) {
         pill.classList.remove('hidden');
         pill.classList.add('inline-flex');
-        const activeLabel = state.catalogFilter.type === 'vowel' && VOWEL_BY_ID[state.catalogFilter.id]
-          ? getVowelLabel(VOWEL_BY_ID[state.catalogFilter.id])
-          : state.catalogFilter.label;
-        pillText.textContent = `Filter: ${state.catalogFilter.num} (${activeLabel})`;
-        resetBottom.classList.remove('hidden');
+        bottomBtn.classList.remove('hidden');
+        textEl.textContent = `${t('filterPrefix')} ${state.catalogFilter.num} ${state.catalogFilter.label}`;
       } else {
         pill.classList.add('hidden');
         pill.classList.remove('inline-flex');
-        resetBottom.classList.add('hidden');
+        bottomBtn.classList.add('hidden');
       }
 
-      // Aktiven Zustand im Katalog markieren
       document.querySelectorAll('.catalog-card').forEach(card => {
-        const isMatch = state.catalogFilter &&
-          card.dataset.filterType === state.catalogFilter.type &&
-          card.dataset.filterId === state.catalogFilter.id;
-        if (isMatch) {
-          card.classList.add('border-vermilion', 'bg-vermilionSoft/60', 'ring-2', 'ring-vermilion/25');
-          card.classList.remove('border-hairline', 'bg-paper');
-        } else {
-          card.classList.remove('border-vermilion', 'bg-vermilionSoft/60', 'ring-2', 'ring-vermilion/25');
-          card.classList.add('border-hairline', 'bg-paper');
-        }
+        const active = state.catalogFilter &&
+          card.dataset.kind === state.catalogFilter.kind &&
+          card.dataset.id === state.catalogFilter.id;
+        card.classList.toggle('border-vermilion', Boolean(active));
+        card.classList.toggle('ring-2', Boolean(active));
+        card.classList.toggle('ring-vermilion/25', Boolean(active));
+        card.classList.toggle('bg-vermilionSoft/50', Boolean(active));
       });
     }
 
     function renderSentenceCanvas() {
-      const canvas = document.getElementById('sentence-canvas');
+      const container = document.getElementById('sentence-canvas');
       if (state.parsedItems.length === 0) {
-        canvas.innerHTML = `
-          <div class="w-full py-14 text-center text-sm text-inkMuted">
-            ${escapeHtml(t('emptyCanvas'))}
-          </div>
-        `;
+        container.innerHTML = `<div class="w-full py-12 text-center text-sm text-inkMuted">${escapeHtml(t('emptyCanvas'))}</div>`;
         return;
       }
 
       const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
+      const monochrome = !state.showColors;
 
-      canvas.innerHTML = state.parsedItems.map(item => {
+      container.innerHTML = state.parsedItems.map(item => {
         if (item.type === 'punct') {
-          return `
-            <div class="self-center font-serif text-3xl text-inkMuted px-0.5 -ml-2 select-none">
-              ${escapeHtml(item.value)}
-            </div>
-          `;
+          return `<div class="self-center font-serif text-3xl text-inkMuted -ml-2 px-0.5 select-none">${escapeHtml(item.value)}</div>`;
         }
 
-        const isWordSelected = item.wordIndex === state.selectedWordIdx;
+        const isSelWord = item.wordIndex === state.selectedWordIdx;
 
         const sylButtons = item.syllables.map((syl, sIdx) => {
-          const isSelected = isWordSelected && sIdx === state.selectedSyllableIdx;
-          const matchesFilter = syllableMatchesFilter(syl, state.catalogFilter);
-          const isPlane = syl.flowType === 'plane';
-          const isMono = !state.showColors;
+          const isSel = isSelWord && sIdx === state.selectedSylIdx;
+          const matches = syllableMatchesFilter(syl, state.catalogFilter);
+          const dimClass = state.catalogFilter && !matches ? 'opacity-25' : 'opacity-100';
+          const flowBorder = isSel
+            ? 'border-vermilion ring-2 ring-vermilion/20 bg-paper'
+            : state.catalogFilter && matches
+              ? 'border-vermilion/60 bg-vermilionSoft/30'
+              : 'border-hairline hover:border-ink/40 bg-paper/70';
 
-          const accentBorder = isSelected
-            ? (isMono ? 'border-ink ring-2 ring-ink/20 bg-paper' : 'border-vermilion ring-2 ring-vermilion/25 bg-paper')
-            : isMono
-              ? 'border-ink/25 hover:border-ink/60 bg-paper/75'
-              : isPlane
-                ? 'border-petrol/30 hover:border-petrol bg-paper/75'
-                : 'border-indigoSlate/30 hover:border-indigoSlate bg-paper/75';
-
-          const dimClass = matchesFilter ? 'opacity-100' : 'opacity-20';
-
-          const labelColor = isSelected
-            ? (isMono ? 'text-ink font-bold' : 'text-vermilion font-bold')
-            : isMono
-              ? 'text-inkMuted'
-              : (isPlane ? 'text-petrol' : 'text-indigoSlate');
+          const dotColor = monochrome
+            ? 'bg-ink/40'
+            : syl.flowType === 'plane'
+              ? 'bg-petrol'
+              : 'bg-indigoSlate';
 
           const labelHtml = state.showLabels
-            ? `<span class="mt-1.5 font-mono text-[11px] ${labelColor}">${escapeHtml(syl.raw)}</span>`
+            ? `<div class="mt-1.5 flex items-center gap-1">
+                 <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                 <span class="font-mono text-[11px] ${isSel ? 'text-vermilion font-semibold' : 'text-inkMuted'}">${escapeHtml(syl.raw)}</span>
+               </div>`
             : '';
 
           return `
@@ -2319,15 +2164,10 @@
               data-word-idx="${item.wordIndex}"
               data-syl-idx="${sIdx}"
               class="syllable-pill ${dimClass} flex flex-col items-center focus:outline-none"
-              title="${escapeHtml(t('syllableLabel'))} „${escapeHtml(syl.raw)}“ ${escapeHtml(t('openInInspector'))}"
+              title="${escapeHtml(syl.raw)}"
             >
-              <div class="h-16 sm:h-[74px] min-w-[56px] rounded-xl border ${accentBorder} px-2 py-1.5 flex items-center justify-center shadow-2xs">
-                ${renderSyllableSVG(syl, {
-                  nibWidth,
-                  showGuides: state.showGuides,
-                  isInspector: false,
-                  monochrome: isMono
-                })}
+              <div class="rounded-xl border ${flowBorder} px-2.5 py-2 flex items-center justify-center min-w-[54px]">
+                ${renderSyllableSVG(syl, { nibWidth, showGuides: state.showGuides, isInspector: false, monochrome })}
               </div>
               ${labelHtml}
             </button>
@@ -2335,16 +2175,16 @@
         }).join('');
 
         return `
-          <div class="inline-flex flex-wrap items-end gap-1.5 rounded-2xl p-1 -m-1 ${isWordSelected ? 'bg-paperSubtle/70' : ''}">
+          <div class="inline-flex flex-wrap items-end gap-1.5 rounded-2xl p-1 -m-1 ${isSelWord ? 'bg-paperSubtle/70' : ''}">
             ${sylButtons}
           </div>
         `;
       }).join('');
 
-      canvas.querySelectorAll('.syllable-pill').forEach(btn => {
+      container.querySelectorAll('.syllable-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedWordIdx = Number(btn.dataset.wordIdx);
-          state.selectedSyllableIdx = Number(btn.dataset.sylIdx);
+          state.selectedSylIdx = Number(btn.dataset.sylIdx);
           renderSentenceCanvas();
           renderInspector();
         });
@@ -2352,218 +2192,233 @@
     }
 
     function renderInspector() {
-      const body = document.getElementById('inspector-body');
+      const container = document.getElementById('inspector-body');
       const badge = document.getElementById('inspector-meta-badge');
-      const wordItems = state.parsedItems.filter(i => i.type === 'word');
+      const wordItems = state.parsedItems.filter(it => it.type === 'word');
 
       if (wordItems.length === 0) {
         badge.textContent = '—';
-        body.innerHTML = `<p class="text-xs text-inkMuted py-8 text-center">${escapeHtml(t('emptyInspector'))}</p>`;
+        container.innerHTML = `<p class="text-xs text-inkMuted py-8 text-center">${escapeHtml(t('noSyllableSelected'))}</p>`;
         return;
       }
 
       const wordObj = wordItems[state.selectedWordIdx] || wordItems[0];
-      const syl = wordObj.syllables[state.selectedSyllableIdx] || wordObj.syllables[0];
+      const syl = wordObj.syllables[state.selectedSylIdx] || wordObj.syllables[0];
       const vDef = VOWEL_BY_ID[syl.vowel] || VOWEL_BY_ID.e;
-      const isPlane = syl.flowType === 'plane';
+      const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
+      const monochrome = !state.showColors;
 
-      badge.textContent = `${t('wordLabel')} ${wordObj.wordIndex + 1} · ${t('syllableLabel')} ${state.selectedSyllableIdx + 1}/${wordObj.syllables.length}`;
+      badge.textContent = `${t('wordLabel')} ${wordObj.wordIndex + 1} · ${t('syllableLabel')} ${state.selectedSylIdx + 1}/${wordObj.syllables.length}`;
 
-      const flowBadge = isPlane
-        ? `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-petrolSoft text-petrol border border-petrol/20">${escapeHtml(t('flowPlaneBadge'))}</span>`
-        : `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigoSoft text-indigoSlate border border-indigoSlate/20">${escapeHtml(t('flowZBadge'))}</span>`;
+      const flowBadgeCls = syl.flowType === 'plane'
+        ? 'bg-petrolSoft text-petrol border-petrol/20'
+        : 'bg-indigoSoft text-indigoSlate border-indigoSlate/20';
+      const flowDesc = syl.flowType === 'plane' ? t('flowPlaneDesc') : t('flowZDesc');
 
-      const manualBadge = syl.isManual
-        ? `<span class="inline-flex items-center font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-paperSubtle text-ink border border-ink/25">${escapeHtml(t('manualSyllableBadge'))}</span>`
-        : '';
+      const renderConsList = (ids, emptyMsg) => {
+        if (!ids || ids.length === 0) {
+          return `<div class="text-xs text-inkMuted italic px-3 py-2 bg-paperSubtle/60 rounded-xl border border-dashed border-hairline">${escapeHtml(emptyMsg)}</div>`;
+        }
+        return ids.map(cid => {
+          const cDef = CONSONANT_BY_ID[cid];
+          if (!cDef) return '';
+          const descText = state.lang === 'en' ? cDef.descEn : cDef.desc;
+          return `
+            <div class="flex items-center gap-2.5 bg-paperSubtle/70 border border-hairline rounded-xl px-3 py-2">
+              <div class="w-8 h-8 rounded-lg bg-paperCard border border-hairline flex items-center justify-center shrink-0">
+                <svg viewBox="-14 -14 28 28" class="w-6 h-6">
+                  <g fill="none" stroke="#181715" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    ${getConsonantShapeSVG(cid, false)}
+                  </g>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-ink">
+                  <span class="font-mono text-inkMuted mr-1">${cDef.num}</span>${escapeHtml(cDef.label)}
+                </div>
+                <div class="text-[11px] text-inkMuted leading-snug">${escapeHtml(descText)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
 
-      const onsetChips = syl.onset.length > 0
-        ? syl.onset.map(cid => {
-            const c = CONSONANT_BY_ID[cid];
-            return `<span class="inline-flex items-center gap-1.5 font-mono text-xs bg-paperSubtle border border-hairline px-2.5 py-1 rounded-lg text-ink"><strong>${c.label}</strong> <span class="text-inkMuted">${c.num}</span></span>`;
-          }).join('')
-        : `<span class="text-xs text-inkMuted italic">${escapeHtml(t('noOnset'))}</span>`;
+      const vLabel = state.lang === 'en' ? vDef.labelEn : vDef.label;
+      const vDesc = state.lang === 'en' ? vDef.descEn : vDef.desc;
+      const vStroke = monochrome ? '#181715' : '#C84B31';
 
-      const codaChips = syl.coda.length > 0
-        ? syl.coda.map(cid => {
-            const c = CONSONANT_BY_ID[cid];
-            return `<span class="inline-flex items-center gap-1.5 font-mono text-xs bg-paperSubtle border border-hairline px-2.5 py-1 rounded-lg text-ink"><strong>${c.label}</strong> <span class="text-inkMuted">${c.num}</span></span>`;
-          }).join('')
-        : `<span class="text-xs text-inkMuted italic">${escapeHtml(t('noCoda'))}</span>`;
-
-      const notesHtml = syl.notes.length > 0
-        ? `<div class="mt-4 pt-3 border-t border-hairline flex flex-wrap gap-1.5">
-            ${[...new Set(syl.notes)].map(n => `<span class="text-[11px] bg-paperSubtle text-inkMuted px-2.5 py-1 rounded-lg border border-hairline">${escapeHtml(n)}</span>`).join('')}
-           </div>`
-        : '';
-
-      body.innerHTML = `
-        <!-- 240x200px Inspektor-Bühne -->
-        <div class="calligraphy-ruled-bg rounded-2xl border border-hairline p-4 flex flex-col items-center justify-center mb-4 relative">
+      container.innerHTML = `
+        <div class="calligraphy-ruled-bg rounded-2xl border border-hairline p-4 mb-4 flex flex-col items-center justify-center">
           <div class="w-[240px] h-[200px] flex items-center justify-center">
-            ${renderSyllableSVG(syl, {
-              nibWidth: 2.8,
-              showGuides: true,
-              isInspector: true,
-              monochrome: !state.showColors
-            })}
+            ${renderSyllableSVG(syl, { nibWidth: nibWidth * 0.95, showGuides: true, isInspector: true, monochrome })}
+          </div>
+          <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <span class="font-serif text-2xl text-ink">„${escapeHtml(syl.raw)}“</span>
+            <span class="font-mono text-[11px] px-2.5 py-0.5 rounded-full border ${flowBadgeCls}">${escapeHtml(flowDesc)}</span>
           </div>
         </div>
 
-        <!-- Wort- & Silbenkopf -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <div class="text-xs text-inkMuted">${escapeHtml(t('wordLabel'))}: <span class="font-semibold text-ink">${escapeHtml(wordObj.rawWord)}</span></div>
-            <div class="font-serif text-3xl text-ink leading-tight">„${escapeHtml(syl.raw)}“</div>
-          </div>
-          <div class="flex flex-col items-end gap-1">
-            ${flowBadge}
-            ${manualBadge}
-          </div>
-        </div>
-
-        <!-- 3-Stufen-Anatomie -->
         <div class="space-y-3">
           <div>
-            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1">${escapeHtml(t('secOnset'))}</div>
-            <div class="flex flex-wrap gap-1.5">${onsetChips}</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1.5">${escapeHtml(t('onsetTitle'))}</div>
+            <div class="space-y-1.5">${renderConsList(syl.onset, t('noneOnset'))}</div>
           </div>
 
           <div>
-            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-vermilion mb-1">${escapeHtml(t('secVowel'))} (${isPlane ? 'L → R' : 'R → L'})</div>
-            <div class="bg-vermilionSoft/60 border border-vermilion/20 rounded-xl px-3 py-2 text-xs">
-              <div class="font-mono font-semibold text-ink">${vDef.num} · ${escapeHtml(getVowelLabel(vDef))} ${syl.isLong ? escapeHtml(t('longSuffix')) : ''}</div>
-              <div class="text-inkMuted text-[11px] mt-0.5">${escapeHtml(getVowelDesc(vDef))}</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-vermilion mb-1.5">${escapeHtml(t('vowelTitle'))}</div>
+            <div class="flex items-center gap-2.5 bg-vermilionSoft/60 border border-vermilion/20 rounded-xl px-3 py-2">
+              <div class="w-12 h-8 rounded-lg bg-paperCard border border-hairline flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 54 30" class="w-11 h-7">
+                  <g fill="none" stroke="${vStroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    ${renderVowelLine(syl.vowel, syl.isLong, 6, 48, 15, 'ltr').svgMarkup}
+                  </g>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-ink">
+                  <span class="font-mono text-vermilion mr-1">${vDef.num}</span>${escapeHtml(vLabel)}
+                  ${syl.isLong ? `<span class="ml-1 font-mono text-[10px] text-vermilion">${escapeHtml(t('lengthenedTag'))}</span>` : ''}
+                </div>
+                <div class="text-[11px] text-inkMuted leading-snug">${escapeHtml(vDesc)}</div>
+              </div>
             </div>
           </div>
 
           <div>
-            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1">${escapeHtml(t('secCoda'))}</div>
-            <div class="flex flex-wrap gap-1.5">${codaChips}</div>
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted mb-1.5">${escapeHtml(t('codaTitle'))}</div>
+            <div class="space-y-1.5">${renderConsList(syl.coda, t('noneCoda'))}</div>
           </div>
         </div>
-
-        ${notesHtml}
       `;
     }
 
-    /**
-     * ============================================================================
-     * 9. INTERAKTIVER 36-ZEICHEN-REFERENZKATALOG
-     * ============================================================================
-     */
-    function renderReferenceCatalog() {
+    function renderCatalog() {
       const root = document.getElementById('catalog-root');
-      const vowelStrokeCol = state.showColors ? '#C84B31' : '#181715';
+      const vStroke = state.showColors ? '#C84B31' : '#181715';
 
-      // Mini-SVG für jeden der 12 Vokale (#01–#12)
-      const vowelCardsHtml = VOWEL_CATALOG.map(v => {
-        const isLong = v.id === 'long';
-        const baseId = isLong ? 'e' : v.id;
-        const vMarkup = renderVowelLine(baseId, isLong, 12, isLong ? 52 : 48, 22, 'ltr').svgMarkup;
+      const vowelGroups = [
+        { title: t('catVowelsBase'), items: VOWEL_CATALOG.filter(v => v.group === 'base') },
+        { title: t('catVowelsUmlaut'), items: VOWEL_CATALOG.filter(v => v.group === 'umlaut' || v.group === 'length') }
+      ];
+
+      const consonantGroups = [
+        { title: t('catConsTriangles'), group: 'triangles' },
+        { title: t('catConsDiamonds'), group: 'diamonds' },
+        { title: t('catConsSquares'), group: 'squares' },
+        { title: t('catConsHooks'), group: 'hooks' },
+        { title: t('catConsArcs'), group: 'arcs' },
+        { title: t('catConsOvals'), group: 'ovals' },
+        { title: t('catConsAngles'), group: 'angles' }
+      ];
+
+      const renderVowelCard = (v) => {
+        const label = state.lang === 'en' ? v.labelEn : v.label;
+        const dirLabel = state.lang === 'en' ? v.dirLabelEn : v.dirLabel;
+        const desc = state.lang === 'en' ? v.descEn : v.desc;
+        const isLen = v.id === 'long';
+        const svgContent = isLen
+          ? renderVowelLine('e', true, 8, 52, 16, 'ltr').svgMarkup
+          : renderVowelLine(v.id, false, 8, 52, 16, 'ltr').svgMarkup;
 
         return `
           <button
             type="button"
-            data-filter-type="vowel"
-            data-filter-id="${v.id}"
-            data-filter-label="${escapeHtml(getVowelLabel(v))}"
-            data-filter-num="${v.num}"
-            class="catalog-card text-left rounded-2xl border border-hairline bg-paper p-3.5 hover:border-vermilion/60 transition-all flex flex-col justify-between gap-2"
+            data-kind="vowel"
+            data-id="${v.id}"
+            data-num="${v.num}"
+            data-label="${escapeHtml(label)}"
+            class="catalog-card text-left rounded-2xl border border-hairline bg-paper/70 hover:border-vermilion/60 p-3 transition-all flex flex-col justify-between gap-2"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[11px] font-bold ${state.showColors ? 'text-vermilion' : 'text-ink'}">${v.num}</span>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-paperSubtle text-inkMuted">${escapeHtml(getVowelDirLabel(v))}</span>
+              <span class="font-mono text-[11px] font-bold text-vermilion">${v.num}</span>
+              <span class="font-mono text-[10px] text-inkMuted">${escapeHtml(dirLabel)}</span>
             </div>
-            <div class="h-11 flex items-center justify-center my-0.5">
-              <svg viewBox="0 0 60 44" class="h-full w-auto" fill="none" stroke="${vowelStrokeCol}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                ${vMarkup}
+            <div class="h-10 rounded-xl bg-paperCard border border-hairline/80 flex items-center justify-center">
+              <svg viewBox="0 0 60 32" class="w-16 h-8">
+                <g fill="none" stroke="${vStroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  ${svgContent}
+                </g>
               </svg>
             </div>
             <div>
-              <div class="font-mono text-xs font-bold text-ink">${escapeHtml(getVowelLabel(v))}</div>
-              <p class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(getVowelDesc(v))}</p>
+              <div class="text-xs font-semibold text-ink">${escapeHtml(label)}</div>
+              <div class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(desc)}</div>
             </div>
           </button>
         `;
-      }).join('');
+      };
 
-      const consonantGroups = [
-        { title: t('catTriangles'), keys: ['t', 'd', 'n', 'z'] },
-        { title: t('catDiamonds'), keys: ['sch', 'st', 'sp'] },
-        { title: t('catSquares'), keys: ['b', 'm', 'pf', 'ch'] },
-        { title: t('catHooks'), keys: ['p', 'f', 'l'] },
-        { title: t('catArcs'), keys: ['ng', 'nk', 'qu'] },
-        { title: t('catOvals'), keys: ['s', 'w', 'h'] },
-        { title: t('catAngles'), keys: ['k', 'g', 'r', 'j'] }
-      ];
+      const renderConsCard = (c) => {
+        const desc = state.lang === 'en' ? c.descEn : c.desc;
+        return `
+          <button
+            type="button"
+            data-kind="consonant"
+            data-id="${c.id}"
+            data-num="${c.num}"
+            data-label="${escapeHtml(c.label)}"
+            class="catalog-card text-left rounded-2xl border border-hairline bg-paper/70 hover:border-ink/50 p-3 transition-all flex flex-col justify-between gap-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-bold text-inkMuted">${c.num}</span>
+              <span class="font-mono text-xs text-ink">${c.symbol}</span>
+            </div>
+            <div class="h-11 rounded-xl bg-paperCard border border-hairline/80 flex items-center justify-center">
+              <svg viewBox="-14 -14 28 28" class="w-8 h-8">
+                <g fill="none" stroke="#181715" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+                  ${getConsonantShapeSVG(c.id, false)}
+                </g>
+              </svg>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-ink">${escapeHtml(c.label)}</div>
+              <div class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(desc)}</div>
+            </div>
+          </button>
+        `;
+      };
 
-      const consonantGroupsHtml = consonantGroups.map(grp => {
-        const cards = grp.keys.map(cid => {
-          const c = CONSONANT_BY_ID[cid];
-          return `
-            <button
-              type="button"
-              data-filter-type="consonant"
-              data-filter-id="${c.id}"
-              data-filter-label="${escapeHtml(c.label)}"
-              data-filter-num="${c.num}"
-              class="catalog-card text-left rounded-2xl border border-hairline bg-paper p-3.5 hover:border-ink/50 transition-all flex flex-col justify-between gap-2"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-[11px] font-bold text-inkMuted">${c.num}</span>
-                ${c.isContainer ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-indigoSoft text-indigoSlate">${escapeHtml(t('containerTag'))}</span>` : ''}
-              </div>
-              <div class="h-11 flex items-center justify-center my-0.5">
-                <svg viewBox="-16 -16 32 32" class="h-full w-auto" fill="none" stroke="#181715" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  ${getConsonantShapeSVG(c.id)}
-                </svg>
-              </div>
-              <div>
-                <div class="font-mono text-xs font-bold text-ink">${escapeHtml(c.label)} <span class="text-inkMuted font-normal ml-1">${c.symbol}</span></div>
-                <p class="text-[11px] text-inkMuted leading-snug mt-0.5">${escapeHtml(getConsonantDesc(c))}</p>
-              </div>
-            </button>
-          `;
-        }).join('');
+      const vowelsHtml = vowelGroups.map(g => `
+        <div>
+          <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-vermilion mb-3">${escapeHtml(g.title)}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${g.items.map(renderVowelCard).join('')}
+          </div>
+        </div>
+      `).join('');
 
+      const consHtml = consonantGroups.map(g => {
+        const items = CONSONANT_CATALOG.filter(c => c.group === g.group);
         return `
           <div>
-            <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink mb-3">${escapeHtml(grp.title)}</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">${cards}</div>
+            <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink mb-3">${escapeHtml(g.title)}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${items.map(renderConsCard).join('')}
+            </div>
           </div>
         `;
       }).join('');
 
-      root.innerHTML = `
-        <div>
-          <h3 class="font-mono text-xs font-semibold uppercase tracking-wider text-vermilion mb-3">
-            ${escapeHtml(t('catVowels'))}
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            ${vowelCardsHtml}
-          </div>
-        </div>
-        ${consonantGroupsHtml}
-      `;
+      root.innerHTML = vowelsHtml + consHtml;
 
-      // Filter-Klicks verdrahten
       root.querySelectorAll('.catalog-card').forEach(card => {
         card.addEventListener('click', () => {
-          const type = card.dataset.filterType;
-          const id = card.dataset.filterId;
-          const label = card.dataset.filterLabel;
-          const num = card.dataset.filterNum;
+          const kind = card.dataset.kind;
+          const id = card.dataset.id;
+          const num = card.dataset.num;
+          const label = card.dataset.label;
 
-          if (state.catalogFilter && state.catalogFilter.type === type && state.catalogFilter.id === id) {
+          if (state.catalogFilter && state.catalogFilter.kind === kind && state.catalogFilter.id === id) {
             state.catalogFilter = null;
           } else {
-            state.catalogFilter = { type, id, label, num };
+            state.catalogFilter = { kind, id, num, label };
           }
           updateFilterUI();
           renderSentenceCanvas();
         });
       });
+
+      updateFilterUI();
     }
 
     /**
@@ -2571,105 +2426,127 @@
      * 9B. A4-PDF-EXPORT (NUR SYMBOLE, IMMER OHNE LATEINISCHEN TEXT)
      * ============================================================================
      */
+    const PDF_LAYOUT_CONFIG = {
+      large: {
+        targetH: 73,       // Symbolhöhe (Groß)
+        rowPitch: 96,      // Zeilenabstand (Groß)
+        sylGap: 1.5,       // Abstand zwischen Blocksymbolen (Groß)
+        wordGap: 14,       // Abstand zwischen Wörtern (Groß)
+        punctGap: 0.5,     // Abstand vor Satzzeichen
+        marginX: 56,
+        marginY: 64,
+        punctFontSize: 31,
+        punctMinW: 15,
+        punctCharW: 13,
+        renderScale: 2.5
+      },
+      compact: {
+        targetH: 22,       // Symbolhöhe (Kompakt 12pt)
+        rowPitch: 25,      // Zeilenabstand (Kompakt 12pt)
+        sylGap: 0.3,       // Abstand zwischen Blocksymbolen (Kompakt 12pt)
+        wordGap: 5.5,      // Abstand zwischen Wörtern (Kompakt 12pt)
+        punctGap: 0.2,     // Abstand vor Satzzeichen
+        marginX: 68,
+        marginY: 68,
+        punctFontSize: 13,
+        punctMinW: 5,
+        punctCharW: 5,
+        renderScale: 3.5
+      }
+    };
+
     function buildPdfPageSvgs() {
+      const cfg = PDF_LAYOUT_CONFIG[state.pdfSize] || PDF_LAYOUT_CONFIG.large;
       const isCompact = state.pdfSize === 'compact';
       const pageW = 794;   // A4 Hochformat-Basis (96 DPI)
       const pageH = 1123;
-      const marginX = isCompact ? 68 : 56;
-      const marginY = isCompact ? 68 : 64;
-      const maxX = pageW - marginX;
-      const maxY = pageH - marginY;
-
-      // Groß (wie bisher) vs. Kompakt (ca. 12pt Fließtext mit minimalen Symbolabständen & klassischem Zeilenabstand)
-      const targetH = isCompact ? 22 : 73;
-      const rowPitch = isCompact ? 26 : 102;
-      const sylGap = isCompact ? 0.6 : 3.5;
-      const wordGap = isCompact ? 6 : 13;
-      const punctGap = isCompact ? 0.3 : 1;
-      const punctFontSize = isCompact ? 13 : 31;
-      const punctMinW = isCompact ? 5 : 15;
-      const punctCharW = isCompact ? 5 : 13;
+      const maxX = pageW - cfg.marginX;
+      const maxY = pageH - cfg.marginY;
 
       const baseNib = NIB_WIDTHS[state.nib] || 2.5;
       const nibWidth = isCompact ? Math.max(baseNib, 2.4) : baseNib;
       const monochrome = !state.showColors;
 
-      // Wörter + ggf. direkt angehängte Satzzeichen gruppieren, damit Satzzeichen nie allein umbrechen
-      const groups = [];
+      // Jede Silbe als eigene umbrechbare Einheit aufbauen (Satzzeichen bleiben an ihrer Silbe)
+      const units = [];
       for (let i = 0; i < state.parsedItems.length; i++) {
         const item = state.parsedItems[i];
         if (item.type === 'word') {
-          const glyphs = item.syllables.map(syl => {
+          item.syllables.forEach((syl, sIdx) => {
             const rawSvg = renderSyllableSVG(syl, {
               nibWidth,
               showGuides: false,
               isInspector: false,
-              monochrome
+              monochrome,
+              tight: true
             });
             const mW = rawSvg.match(/data-vb-w="(\d+)"/);
             const mH = rawSvg.match(/data-vb-h="(\d+)"/);
             const vbW = mW ? Number(mW[1]) : 76;
             const vbH = mH ? Number(mH[1]) : 76;
-            const scaledW = (vbW / vbH) * targetH;
-            return { kind: 'syl', svg: rawSvg, vbW, vbH, w: scaledW, h: targetH };
-          });
+            const scaledW = (vbW / vbH) * cfg.targetH;
+            const glyphs = [{ kind: 'syl', svg: rawSvg, vbW, vbH, w: scaledW, h: cfg.targetH }];
+            const isLastSyl = sIdx === item.syllables.length - 1;
 
-          // Direkt folgendes Satzzeichen an das Wort hängen
-          while (i + 1 < state.parsedItems.length && state.parsedItems[i + 1].type === 'punct') {
-            const pVal = state.parsedItems[i + 1].value;
-            glyphs.push({
-              kind: 'punct',
-              value: pVal,
-              w: Math.max(punctMinW, pVal.length * punctCharW),
-              h: targetH
-            });
-            i += 1;
-          }
-          groups.push(glyphs);
+            // Direkt folgende Satzzeichen an die letzte Silbe des Wortes anhängen
+            if (isLastSyl) {
+              while (i + 1 < state.parsedItems.length && state.parsedItems[i + 1].type === 'punct') {
+                const pVal = state.parsedItems[i + 1].value;
+                glyphs.push({
+                  kind: 'punct',
+                  value: pVal,
+                  w: Math.max(cfg.punctMinW, pVal.length * cfg.punctCharW),
+                  h: cfg.targetH
+                });
+                i += 1;
+              }
+            }
+
+            units.push({ glyphs, isWordEnd: isLastSyl });
+          });
         } else if (item.type === 'punct') {
-          groups.push([{
-            kind: 'punct',
-            value: item.value,
-            w: Math.max(punctMinW, item.value.length * punctCharW),
-            h: targetH
-          }]);
+          units.push({
+            glyphs: [{
+              kind: 'punct',
+              value: item.value,
+              w: Math.max(cfg.punctMinW, item.value.length * cfg.punctCharW),
+              h: cfg.targetH
+            }],
+            isWordEnd: true
+          });
         }
       }
 
       const pages = [[]];
-      let curX = marginX;
-      let curY = marginY;
+      let curX = cfg.marginX;
+      let curY = cfg.marginY;
+      let pendingGap = 0;
 
-      groups.forEach(group => {
-        const groupW = group.reduce((acc, g, idx) => acc + g.w + (idx > 0 ? (g.kind === 'punct' ? punctGap : sylGap) : 0), 0);
+      units.forEach(unit => {
+        const unitW = unit.glyphs.reduce(
+          (acc, g, idx) => acc + g.w + (idx > 0 ? cfg.punctGap : 0),
+          0
+        );
+        let gapBefore = curX > cfg.marginX ? pendingGap : 0;
 
-        if (curX > marginX && curX + groupW > maxX) {
-          curX = marginX;
-          curY += rowPitch;
-        }
-        if (curY + targetH > maxY) {
-          pages.push([]);
-          curX = marginX;
-          curY = marginY;
-        }
-
-        group.forEach((g, idx) => {
-          const stepGap = idx > 0 ? (g.kind === 'punct' ? punctGap : sylGap) : 0;
-
-          // Sicherheits-Umbruch für extrem lange Komposita (z. B. Donaudampfschifffahrtsgesellschaft)
-          if (curX > marginX && curX + stepGap + g.w > maxX) {
-            curX = marginX;
-            curY += rowPitch;
-            if (curY + targetH > maxY) {
-              pages.push([]);
-              curX = marginX;
-              curY = marginY;
-            }
-          } else if (idx > 0) {
-            curX += stepGap;
+        // Zeile silbenweise auffüllen und ohne Trennstrich genau dort umbrechen, wo kein Platz mehr ist
+        if (curX > cfg.marginX && curX + gapBefore + unitW > maxX) {
+          curX = cfg.marginX;
+          curY += cfg.rowPitch;
+          if (curY + cfg.targetH > maxY) {
+            pages.push([]);
+            curX = cfg.marginX;
+            curY = cfg.marginY;
           }
+          gapBefore = 0;
+        }
 
-          const pageNodes = pages[pages.length - 1];
+        curX += gapBefore;
+        const pageNodes = pages[pages.length - 1];
+
+        unit.glyphs.forEach((g, idx) => {
+          if (idx > 0) curX += cfg.punctGap;
+
           if (g.kind === 'syl') {
             const cleanInner = g.svg
               .replace(/<svg[^>]*>/, '')
@@ -2681,13 +2558,13 @@
             `);
           } else {
             pageNodes.push(`
-              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.66).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="${punctFontSize}" fill="#181715">${escapeHtml(g.value)}</text>
+              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + cfg.targetH * 0.66).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="${cfg.punctFontSize}" fill="#181715">${escapeHtml(g.value)}</text>
             `);
           }
           curX += g.w;
         });
 
-        curX += wordGap;
+        pendingGap = unit.isWordEnd ? cfg.wordGap : cfg.sylGap;
       });
 
       return pages.map(nodes => `
@@ -2703,111 +2580,102 @@
         const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const img = new Image();
+
         img.onload = () => {
           try {
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = Math.round(794 * scale);
+            canvas.height = Math.round(1123 * scale);
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.scale(scale, scale);
-            ctx.drawImage(img, 0, 0);
+            ctx.drawImage(img, 0, 0, 794, 1123);
             URL.revokeObjectURL(url);
             resolve(canvas.toDataURL('image/png'));
-          } catch (e) {
+          } catch (err) {
             URL.revokeObjectURL(url);
-            reject(e);
+            reject(err);
           }
         };
+
         img.onerror = (err) => {
           URL.revokeObjectURL(url);
           reject(err);
         };
+
         img.src = url;
       });
     }
 
-    async function exportSymbolsToPDF() {
+    async function exportToPdf() {
       if (!state.parsedItems || state.parsedItems.length === 0) {
-        showToast(t('toastEnterText'));
-        return;
-      }
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast(t('toastPdfLoading'));
+        showToast(t('toastPdfEmpty'));
         return;
       }
 
       const btn = document.getElementById('btn-export-pdf');
       const label = document.getElementById('btn-export-pdf-label');
-      btn.disabled = true;
-      label.textContent = t('btnExportPdfBusy');
+      if (btn) btn.disabled = true;
+      if (label) label.textContent = t('btnExportPdfBusy');
 
       try {
         const pageSvgs = buildPdfPageSvgs();
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        const renderScale = state.pdfSize === 'compact' ? 3.5 : 2.5;
+        const cfg = PDF_LAYOUT_CONFIG[state.pdfSize] || PDF_LAYOUT_CONFIG.large;
 
         for (let p = 0; p < pageSvgs.length; p++) {
-          const imgData = await svgStringToCanvasDataUrl(pageSvgs[p], renderScale);
+          const imgData = await svgStringToCanvasDataUrl(pageSvgs[p], cfg.renderScale);
           if (p > 0) pdf.addPage();
           pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
         }
 
-        const modeSuffix = state.showColors ? 'farbig' : 'sw';
-        const sizeSuffix = state.pdfSize === 'compact' ? '12pt' : 'gross';
-        pdf.save(`silbenfluss-36-${modeSuffix}-${sizeSuffix}.pdf`);
-
-        if (state.pdfSize === 'compact') {
-          showToast(state.showColors ? t('toastPdfDoneCompactColor') : t('toastPdfDoneCompactMono'));
-        } else {
-          showToast(state.showColors ? t('toastPdfDoneLargeColor') : t('toastPdfDoneLargeMono'));
-        }
+        const colorTag = state.showColors ? 'farbig' : 'sw';
+        const sizeTag = state.pdfSize === 'compact' ? 'kompakt-12pt' : 'gross';
+        pdf.save(`silbenfluss-36-${sizeTag}-${colorTag}.pdf`);
+        showToast(t('toastPdfDone'));
       } catch (err) {
-        console.error('PDF-Export-Fehler:', err);
-        showToast(t('toastPdfFailed'));
+        console.error('PDF export error:', err);
+        showToast(t('toastPdfErr'));
       } finally {
-        btn.disabled = false;
-        label.textContent = t('btnExportPdf');
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = t('btnExportPdf');
       }
     }
 
-    /**
-     * ============================================================================
-     * 10. EVENT-LISTENER & INITIALISIERUNG
-     * ============================================================================
-     */
+    // ----------------------------------------------------------------------------
+    // 10. INITIALISIERUNG & EVENT-LISTENER
+    // ----------------------------------------------------------------------------
     window.addEventListener('DOMContentLoaded', () => {
-      const inputEl = document.getElementById('editor-input');
+      const editor = document.getElementById('editor-input');
 
-      inputEl.addEventListener('input', (e) => {
+      editor.addEventListener('input', (e) => {
         state.text = e.target.value;
         renderAll();
       });
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const val = btn.dataset.preset;
-          inputEl.value = val;
-          state.text = val;
+          state.text = btn.dataset.preset;
+          editor.value = state.text;
           state.selectedWordIdx = 0;
-          state.selectedSyllableIdx = 0;
+          state.selectedSylIdx = 0;
           renderAll();
         });
       });
 
       document.getElementById('btn-clear').addEventListener('click', () => {
-        inputEl.value = '';
         state.text = '';
+        editor.value = '';
         renderAll();
-        inputEl.focus();
+        editor.focus();
       });
 
       document.getElementById('btn-copy-formula').addEventListener('click', () => {
-        const formula = state.parsedItems.map(item => {
-          if (item.type === 'punct') return item.value;
-          return item.syllables.map(s => `[${s.raw}:${s.flowType === 'plane' ? 'L→R' : 'Z'}]`).join('');
+        const formula = state.parsedItems.map(it => {
+          if (it.type === 'punct') return it.value;
+          return it.syllables.map(s => `[${s.raw}]`).join('');
         }).join(' ').replace(/\s+([.,!?;:])/g, '$1');
 
         const temp = document.createElement('textarea');
@@ -2818,40 +2686,43 @@
           document.execCommand('copy');
           showToast(t('toastCopied'));
         } catch (err) {
-          showToast(t('toastCopyFailed'));
+          showToast(t('toastCopyFail'));
         }
         document.body.removeChild(temp);
       });
 
-      // PDF-Größenmodus (Groß vs. Kompakt 12pt)
+      document.getElementById('btn-export-pdf').addEventListener('click', () => {
+        exportToPdf();
+      });
+
       document.querySelectorAll('.pdf-size-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.pdfSize = btn.dataset.pdfSize;
           document.querySelectorAll('.pdf-size-btn').forEach(b => {
-            b.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
-            b.classList.add('text-inkMuted');
+            const active = b.dataset.pdfSize === state.pdfSize;
+            b.classList.toggle('bg-paperCard', active);
+            b.classList.toggle('text-ink', active);
+            b.classList.toggle('shadow-xs', active);
+            b.classList.toggle('text-inkMuted', !active);
           });
-          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
-          btn.classList.remove('text-inkMuted');
         });
       });
 
-      // Federstärke
       document.querySelectorAll('.nib-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.nib = btn.dataset.nib;
           document.querySelectorAll('.nib-btn').forEach(b => {
-            b.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
-            b.classList.add('text-inkMuted');
+            const active = b.dataset.nib === state.nib;
+            b.classList.toggle('bg-paperCard', active);
+            b.classList.toggle('text-ink', active);
+            b.classList.toggle('shadow-xs', active);
+            b.classList.toggle('text-inkMuted', !active);
           });
-          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
-          btn.classList.remove('text-inkMuted');
           renderSentenceCanvas();
           renderInspector();
         });
       });
 
-      // Schreiblinien & Silbentext Toggles
       document.getElementById('toggle-canvas-guides').addEventListener('change', (e) => {
         state.showGuides = e.target.checked;
         renderSentenceCanvas();
@@ -2864,36 +2735,30 @@
 
       document.getElementById('toggle-colors').addEventListener('change', (e) => {
         state.showColors = e.target.checked;
+        renderCatalog();
         renderSentenceCanvas();
         renderInspector();
-        renderReferenceCatalog();
-        updateFilterUI();
       });
 
-      document.getElementById('btn-export-pdf').addEventListener('click', exportSymbolsToPDF);
-
-      // UI-Sprachschalter (DE / EN)
-      document.querySelectorAll('.lang-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const nextLang = btn.dataset.lang;
-          if (nextLang && nextLang !== state.lang) {
-            state.lang = nextLang;
-            applyLanguage();
-          }
-        });
-      });
-
-      // Filter zurücksetzen
-      const clearFilter = () => {
+      document.getElementById('btn-clear-catalog-filter').addEventListener('click', () => {
         state.catalogFilter = null;
         updateFilterUI();
         renderSentenceCanvas();
-      };
-      document.getElementById('btn-clear-catalog-filter').addEventListener('click', clearFilter);
-      document.getElementById('btn-reset-filter-bottom').addEventListener('click', clearFilter);
+      });
 
-      applyLanguage();
-      renderAll();
+      document.getElementById('btn-reset-filter-bottom').addEventListener('click', () => {
+        state.catalogFilter = null;
+        updateFilterUI();
+        renderSentenceCanvas();
+      });
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyLanguage(btn.dataset.lang);
+        });
+      });
+
+      applyLanguage('de');
     });
   </script>
 </body>
