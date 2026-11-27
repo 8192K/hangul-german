@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SILBENFLUSS-36 // Deutsch zu Hangul</title>
+  <title>SILBENFLUSS-36 // Konsistente Vokale &amp; Hohlform-Kursiv</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -156,9 +156,14 @@
     <!-- Live-Editor & Presets -->
     <section class="bg-paperCard border border-hairline rounded-2xl p-4 sm:p-6 mb-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-        <label for="editor-input" data-i18n="editorLabel" class="font-mono text-xs font-semibold uppercase tracking-wider text-inkMuted">
-          Deutscher Eingabetext (Live-Silbenfluss)
-        </label>
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <label for="editor-input" data-i18n="editorLabel" class="font-mono text-xs font-semibold uppercase tracking-wider text-inkMuted">
+            Deutscher Eingabetext (Live-Silbenfluss)
+          </label>
+          <span data-i18n="editorBracketHint" class="font-mono text-[11px] text-inkMuted/80">
+            Tipp: Manuelle Silben per [Klammern], z. B. Be[ob]achtung
+          </span>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="btn-play-all" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-vermilion hover:bg-vermilion/90 px-3.5 py-1.5 rounded-xl transition-colors shadow-xs">
             <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 fill-current"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>
@@ -188,42 +193,27 @@
 
       <!-- Schnellauswahl-Presets -->
       <div class="mt-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <span data-i18n="presetsLabel" class="font-mono text-[11px] uppercase tracking-wider text-inkMuted mr-1">Presets:</span>
-        <button type="button" data-i18n="presetSample" data-preset="Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Probesatz
+        <span data-i18n="presetsLabel" class="font-mono text-[11px] uppercase tracking-wider text-inkMuted mr-1">Testsätze:</span>
+        <button type="button" data-i18n="presetS1" data-preset="Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          1 · Probesatz
         </button>
-        <button type="button" data-preset="stumpf" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          stumpf (m+pf)
+        <button type="button" data-i18n="presetS2" data-preset="Schlaue Schwäne schnarchen schrill, während strenge Springer plötzlich frische Pflaumen, Pfropfen und kleine Krabben quer durchs Gras tragen." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          2 · Anlaut-Cluster
         </button>
-        <button type="button" data-preset="Herbst" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Herbst (b⊃s⊃t)
+        <button type="button" data-i18n="presetS3" data-preset="Zwölf bunte Füchse kämpfen nachts mit glatten Klingen, dampfenden Kelchen und dumpfen Trommeln durch den dunklen Wald zum Dorfplatz." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          3 · Ecken &amp; Kreuz
         </button>
-        <button type="button" data-preset="klein groß" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          klein &amp; groß (kl/gr)
+        <button type="button" data-i18n="presetS4" data-preset="Im Herbst schrumpfst du höchst selbst das Obst, klopfst stark ans Haupttor und schimpfst laut über Kiosk, Wespen, Wurst und Kunst." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          4 · Auslaut-Cluster
         </button>
-        <button type="button" data-preset="durch Milch" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          durch Milch (rch/lch)
+        <button type="button" data-i18n="presetS5" data-preset="Fünf stolze Wölfe, zwölf gelbe Kälber und ein scharfer Falke jagen über Berge, Felsen, Salz und Holz bis zum Nordsturm im März." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          5 · Liquide &amp; Umlaute
         </button>
-        <button type="button" data-preset="Kind bunt" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Kind &amp; bunt (nd/nt)
+        <button type="button" data-i18n="presetS6" data-preset="Quirlige Gnome knicken kranke Zweige, singen längste Klänge am glänzenden Fluss und ahnen bei Mondlicht, Boot, Uhr und Öl die Zukunft." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          6 · Nasale &amp; Dehnungen
         </button>
-        <button type="button" data-preset="Wald Platz" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Wald &amp; Platz (ld/pl)
-        </button>
-        <button type="button" data-preset="singen danke" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          singen &amp; danke (ng/nk)
-        </button>
-        <button type="button" data-preset="Furcht Nacht" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Furcht &amp; Nacht (rcht)
-        </button>
-        <button type="button" data-preset="Schmetterlinge" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Schmetterlinge
-        </button>
-        <button type="button" data-preset="Pflanze" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Pflanze
-        </button>
-        <button type="button" data-preset="Donaudampfschifffahrtsgesellschaft" class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
-          Donaudampfschifffahrtsgesellschaft
+        <button type="button" data-i18n="presetS7" data-preset="Im [Ex]tra-[Text] blitzen Gips, Schnaps, Axt, Hexe, Milch und Punkt neben [Be][ob]achtung, Christ und Donaudampfschifffahrtsgesellschaft." class="preset-btn text-xs font-medium px-2.5 py-1 rounded-xl border border-hairline bg-paperSubtle hover:bg-ink hover:text-paper hover:border-ink transition-colors">
+          7 · Sondercluster &amp; […]
         </button>
       </div>
     </section>
@@ -306,13 +296,16 @@
       <!-- Satzbild-Ausgabe -->
       <section class="lg:col-span-7 bg-paperCard border border-hairline rounded-2xl p-5 sm:p-7 min-h-[340px]">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-hairline">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <h2 data-i18n="canvasHeading" class="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
               Kalligrafisches Satzbild
             </h2>
             <span id="anim-status-pill" class="hidden items-center gap-1.5 font-mono text-[11px] bg-vermilionSoft text-vermilion px-2.5 py-0.5 rounded-full border border-vermilion/25">
               <span class="w-1.5 h-1.5 rounded-full bg-vermilion animate-ping"></span>
               <span id="anim-status-text">Zeichne …</span>
+            </span>
+            <span id="manual-ignored-pill" data-i18n="manualIgnoredBadge" class="hidden items-center gap-1.5 font-mono text-[10px] bg-paperSubtle text-inkMuted px-2.5 py-0.5 rounded-full border border-hairline">
+              Ungültige […] ignoriert (Automatik aktiv)
             </span>
           </div>
 
@@ -1609,11 +1602,69 @@
       'sprache': ['spra', 'che'],
       'quer': ['quer'],
       'quelle': ['quel', 'le'],
+      'nordsturm': ['nord', 'sturm'],
+      'dorfplatz': ['dorf', 'platz'],
+      'haupttor': ['haupt', 'tor'],
+      'mondlicht': ['mond', 'licht'],
+      'beobachtung': ['be', 'ob', 'ach', 'tung'],
+      'extra': ['ex', 'tra'],
+      'wespen': ['wes', 'pen'],
+      'füchse': ['füch', 'se'],
+      'während': ['wäh', 'rend'],
+      'plötzlich': ['plötz', 'lich'],
+      'pflaumen': ['pflau', 'men'],
+      'pfropfen': ['pfrop', 'fen'],
+      'krabben': ['krab', 'ben'],
+      'schnarchen': ['schnar', 'chen'],
+      'springer': ['spring', 'er'],
+      'kämpfen': ['kämp', 'fen'],
+      'dampfenden': ['damp', 'fen', 'den'],
+      'trommeln': ['trom', 'meln'],
+      'dunklen': ['dunk', 'len'],
+      'längste': ['läng', 'ste'],
+      'quirlige': ['quir', 'li', 'ge'],
+      'kiosk': ['ki', 'osk'],
+      'hexe': ['he', 'xe'],
+      'ahnen': ['ah', 'nen'],
+      'knicken': ['knick', 'en'],
+      'blitzen': ['blit', 'zen']
     };
 
     const VOWEL_CHARS = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü', 'y']);
     function isVowelChar(ch) {
       return VOWEL_CHARS.has(ch.toLowerCase());
+    }
+
+    /**
+     * Findet alle Vokal-Kerne (inkl. Diphthonge, Doppelvokale und Dehnungs-h) in einem String.
+     * Wird sowohl für die automatische Silbentrennung als auch zur Validierung manueller [...]-Silben genutzt.
+     */
+    function findVowelNuclei(str) {
+      const lower = str.toLowerCase();
+      const nuclei = [];
+      let i = 0;
+      while (i < lower.length) {
+        if (lower[i] === 'q' && lower[i + 1] === 'u') {
+          i += 2;
+          continue;
+        }
+        if (isVowelChar(lower[i])) {
+          const start = i;
+          const two = lower.slice(i, i + 2);
+          if (['ei', 'ai', 'ey', 'ay', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo'].includes(two)) {
+            i += 2;
+          } else {
+            i += 1;
+          }
+          if (lower[i] === 'h' && (i + 1 >= lower.length || !isVowelChar(lower[i + 1]))) {
+            i += 1;
+          }
+          nuclei.push({ start, end: i });
+        } else {
+          i++;
+        }
+      }
+      return nuclei;
     }
 
     function preserveOriginalCase(original, lowerParts) {
@@ -1654,36 +1705,14 @@
         }
       }
 
-      const nuclei = [];
-      let i = 0;
-      while (i < lower.length) {
-        if (lower[i] === 'q' && lower[i + 1] === 'u') {
-          i += 2;
-          continue;
-        }
-        if (isVowelChar(lower[i])) {
-          const start = i;
-          const two = lower.slice(i, i + 2);
-          if (['ei', 'ai', 'ey', 'ay', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo'].includes(two)) {
-            i += 2;
-          } else {
-            i += 1;
-          }
-          if (lower[i] === 'h' && (i + 1 >= lower.length || !isVowelChar(lower[i + 1]))) {
-            i += 1;
-          }
-          nuclei.push({ start, end: i });
-        } else {
-          i++;
-        }
-      }
+      const nuclei = findVowelNuclei(lower);
 
       if (nuclei.length <= 1) return [clean];
 
       const validOnsets = new Set([
         'schl', 'schm', 'schn', 'schp', 'schr', 'scht', 'schw', 'spr', 'str', 'pfl', 'pfr',
         'sch', 'ch', 'qu', 'ph', 'th', 'pf', 'sp', 'st',
-        'bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kn', 'kr', 'pl', 'pr', 'sk', 'sl', 'sm', 'tr', 'zw'
+        'bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gn', 'gr', 'kl', 'kn', 'kr', 'pl', 'pr', 'sk', 'sl', 'sm', 'tr', 'zw'
       ]);
 
       const splitPoints = [0];
@@ -1718,6 +1747,114 @@
         if (part) syllables.push(part);
       }
       return syllables;
+    }
+
+    /**
+     * Zerlegt ein Wort mit optionalen manuellen Silbenklammern ([ und ]).
+     * - Jede manuell geklammerte Silbe muss genau eine Vokalfolge (V, CV, VC, CVC) enthalten.
+     * - Bei mehr als einer Vokalfolge (z. B. CVCV, CVCVC), keinem Vokal, fehlerhaften Klammern
+     *   oder vokallosen Reststücken wird die manuelle Angabe ignoriert und automatisch getrennt.
+     */
+    function splitWordWithManualBrackets(rawToken) {
+      const cleanWord = rawToken.replace(/[\[\]]/g, '');
+      if (!rawToken.includes('[') && !rawToken.includes(']')) {
+        return {
+          cleanWord,
+          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
+          ignoredManual: false
+        };
+      }
+
+      const segments = [];
+      let i = 0;
+      let malformed = false;
+      let buffer = '';
+
+      while (i < rawToken.length) {
+        const ch = rawToken[i];
+        if (ch === '[') {
+          const closeIdx = rawToken.indexOf(']', i + 1);
+          const nextOpen = rawToken.indexOf('[', i + 1);
+          if (closeIdx === -1 || (nextOpen !== -1 && nextOpen < closeIdx)) {
+            malformed = true;
+            break;
+          }
+          if (buffer) {
+            segments.push({ text: buffer, manual: false });
+            buffer = '';
+          }
+          segments.push({ text: rawToken.slice(i + 1, closeIdx), manual: true });
+          i = closeIdx + 1;
+        } else if (ch === ']') {
+          malformed = true;
+          break;
+        } else {
+          buffer += ch;
+          i += 1;
+        }
+      }
+      if (buffer) {
+        segments.push({ text: buffer, manual: false });
+      }
+
+      if (malformed) {
+        return {
+          cleanWord,
+          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
+          ignoredManual: true
+        };
+      }
+
+      // Manuelle Segmente prüfen: nur genau 1 Vokalkern (V, CV, VC, CVC) ist zulässig
+      let ignoredManual = false;
+      const merged = [];
+      for (const seg of segments) {
+        if (seg.manual) {
+          const nuclei = findVowelNuclei(seg.text);
+          if (seg.text.length > 0 && nuclei.length === 1) {
+            merged.push({ text: seg.text, manual: true });
+          } else {
+            ignoredManual = true;
+            if (seg.text) {
+              if (merged.length > 0 && !merged[merged.length - 1].manual) {
+                merged[merged.length - 1].text += seg.text;
+              } else {
+                merged.push({ text: seg.text, manual: false });
+              }
+            }
+          }
+        } else if (seg.text) {
+          if (merged.length > 0 && !merged[merged.length - 1].manual) {
+            merged[merged.length - 1].text += seg.text;
+          } else {
+            merged.push({ text: seg.text, manual: false });
+          }
+        }
+      }
+
+      // Falls durch eine Klammerung ein vokalloses Reststück (z. B. "K" in "K[ind]") entsteht,
+      // komplett auf automatische Silbentrennung zurückfallen.
+      const hasVowellessBareSegment = merged.some(seg => !seg.manual && findVowelNuclei(seg.text).length === 0);
+      if (hasVowellessBareSegment) {
+        return {
+          cleanWord,
+          entries: splitGermanWordIntoSyllables(cleanWord).map(text => ({ text, manual: false })),
+          ignoredManual: true
+        };
+      }
+
+      const entries = [];
+      for (const seg of merged) {
+        if (seg.manual) {
+          entries.push({ text: seg.text, manual: true });
+        } else {
+          splitGermanWordIntoSyllables(seg.text).forEach(part => {
+            entries.push({ text: part, manual: false });
+          });
+        }
+      }
+
+      return { cleanWord, entries, ignoredManual };
     }
 
     function analyzeSyllable(rawSyllable) {
@@ -1984,15 +2121,24 @@
         legendPlane: 'Vokalebene',
         legendZ: 'Kompakt-Z-Block',
         editorLabel: 'Deutscher Eingabetext (Live-Silbenfluss)',
-        editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein …',
+        editorBracketHint: 'Tipp: Manuelle Silben per [Klammern], z. B. Be[ob]achtung',
+        editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein (manuelle Silben mit […]) …',
         btnPlayAll: 'Schreibfluss animieren',
         btnExportPdf: 'PDF-Export',
         btnExportPdfBusy: 'Erstelle PDF …',
         btnExportPdfTitle: 'Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)',
         btnCopyFormula: 'Silbenformel kopieren',
         btnClear: 'Leeren',
-        presetsLabel: 'Presets:',
-        presetSample: 'Probesatz',
+        presetsLabel: 'Testsätze:',
+        presetS1: '1 · Probesatz',
+        presetS2: '2 · Anlaut-Cluster',
+        presetS3: '3 · Ecken & Kreuz',
+        presetS4: '4 · Auslaut-Cluster',
+        presetS5: '5 · Liquide & Umlaute',
+        presetS6: '6 · Nasale & Dehnungen',
+        presetS7: '7 · Sondercluster & […]',
+        manualIgnoredBadge: 'Ungültige […] ignoriert (Automatik aktiv)',
+        manualSyllableBadge: 'Manuelle Silbe […]',
         statLatinLabel: 'Lateinische Zeichen',
         noSpaceShort: 'o. Lz.',
         wordsShort: 'W.',
@@ -2055,15 +2201,24 @@
         legendPlane: 'Vowel plane',
         legendZ: 'Compact Z-block',
         editorLabel: 'German Input Text (Live Syllable Flow)',
-        editorPlaceholder: 'Type a German word or sentence …',
+        editorBracketHint: 'Tip: Manual syllables via [brackets], e.g. Be[ob]achtung',
+        editorPlaceholder: 'Type a German word or sentence (manual syllables with […]) …',
         btnPlayAll: 'Animate stroke flow',
         btnExportPdf: 'Export PDF',
         btnExportPdfBusy: 'Creating PDF …',
         btnExportPdfTitle: 'Exports symbols only as an A4 PDF (without Latin text)',
         btnCopyFormula: 'Copy syllable formula',
         btnClear: 'Clear',
-        presetsLabel: 'Presets:',
-        presetSample: 'Sample sentence',
+        presetsLabel: 'Test sentences:',
+        presetS1: '1 · Sample',
+        presetS2: '2 · Onset clusters',
+        presetS3: '3 · Corners & cross',
+        presetS4: '4 · Coda clusters',
+        presetS5: '5 · Liquids & umlauts',
+        presetS6: '6 · Nasals & length',
+        presetS7: '7 · Special & […]',
+        manualIgnoredBadge: 'Invalid […] ignored (auto-split active)',
+        manualSyllableBadge: 'Manual syllable […]',
         statLatinLabel: 'Latin Characters',
         noSpaceShort: 'no sp.',
         wordsShort: 'w.',
@@ -2215,18 +2370,23 @@
     }
 
     function parseInputText(text) {
-      const tokens = text.match(/[A-Za-zÄÖÜäöüß]+|[^\sA-Za-zÄÖÜäöüß]+/g) || [];
+      const tokens = text.match(/[A-Za-zÄÖÜäöüß\[\]]+|[^\sA-Za-zÄÖÜäöüß\[\]]+/g) || [];
       const items = [];
       let wordCounter = 0;
 
       for (const token of tokens) {
-        if (/^[A-Za-zÄÖÜäöüß]+$/.test(token)) {
-          const rawSyllables = splitGermanWordIntoSyllables(token);
-          const syllables = rawSyllables.map(analyzeSyllable);
+        if (/[A-Za-zÄÖÜäöüß]/.test(token)) {
+          const { cleanWord, entries, ignoredManual } = splitWordWithManualBrackets(token);
+          const syllables = entries.map(entry => {
+            const syl = analyzeSyllable(entry.text);
+            syl.isManual = entry.manual;
+            return syl;
+          });
           items.push({
             type: 'word',
             wordIndex: wordCounter++,
-            rawWord: token,
+            rawWord: cleanWord,
+            ignoredManual,
             syllables
           });
         } else {
@@ -2242,13 +2402,26 @@
     function renderAll() {
       state.parsedItems = parseInputText(state.text);
 
-      const latinChars = state.text.length;
-      const latinNoSpace = state.text.replace(/\s+/g, '').length;
+      const plainText = state.text.replace(/[\[\]]/g, '');
+      const latinChars = plainText.length;
+      const latinNoSpace = plainText.replace(/\s+/g, '').length;
       const wordItems = state.parsedItems.filter(item => item.type === 'word');
       const allSyllables = wordItems.flatMap(w => w.syllables);
       const totalBlocks = allSyllables.length;
       const planeCount = allSyllables.filter(s => s.flowType === 'plane').length;
       const zCount = totalBlocks - planeCount;
+      const hasIgnoredManual = wordItems.some(w => w.ignoredManual);
+
+      const ignoredPill = document.getElementById('manual-ignored-pill');
+      if (ignoredPill) {
+        if (hasIgnoredManual) {
+          ignoredPill.classList.remove('hidden');
+          ignoredPill.classList.add('inline-flex');
+        } else {
+          ignoredPill.classList.add('hidden');
+          ignoredPill.classList.remove('inline-flex');
+        }
+      }
 
       document.getElementById('stat-latin').textContent = latinChars;
       document.getElementById('stat-nospace').textContent = latinNoSpace;
@@ -2431,6 +2604,10 @@
         ? `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-petrolSoft text-petrol border border-petrol/20">${escapeHtml(t('flowPlaneBadge'))}</span>`
         : `<span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigoSoft text-indigoSlate border border-indigoSlate/20">${escapeHtml(t('flowZBadge'))}</span>`;
 
+      const manualBadge = syl.isManual
+        ? `<span class="inline-flex items-center font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-paperSubtle text-ink border border-ink/25">${escapeHtml(t('manualSyllableBadge'))}</span>`
+        : '';
+
       const onsetChips = syl.onset.length > 0
         ? syl.onset.map(cid => {
             const c = CONSONANT_BY_ID[cid];
@@ -2475,7 +2652,10 @@
             <div class="text-xs text-inkMuted">${escapeHtml(t('wordLabel'))}: <span class="font-semibold text-ink">${escapeHtml(wordObj.rawWord)}</span></div>
             <div class="font-serif text-3xl text-ink leading-tight">„${escapeHtml(syl.raw)}“</div>
           </div>
-          ${flowBadge}
+          <div class="flex flex-col items-end gap-1">
+            ${flowBadge}
+            ${manualBadge}
+          </div>
         </div>
 
         <!-- 3-Stufen-Anatomie -->
@@ -2648,10 +2828,11 @@
       const maxX = pageW - marginX;
       const maxY = pageH - marginY;
 
-      const targetH = 56;  // Symbolhöhe pro Zeile
-      const rowPitch = 82; // Zeilenabstand
-      const sylGap = 7;    // Abstand zwischen Silben eines Wortes
-      const wordGap = 26;  // Wortabstand
+      const targetH = 73;  // Symbolhöhe pro Zeile (+30 % gegenüber 56)
+      const rowPitch = 102; // Zeilenabstand passend zur größeren Symbolhöhe
+      const sylGap = 3.5;  // Abstand zwischen Silben eines Wortes (-50 % gegenüber 7)
+      const wordGap = 13;  // Wortabstand (-50 % gegenüber 26)
+      const punctGap = 1;  // Abstand vor Satzzeichen (-50 % gegenüber 2)
       const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
       const monochrome = !state.showColors;
 
@@ -2675,13 +2856,13 @@
             return { kind: 'syl', svg: rawSvg, vbW, vbH, w: scaledW, h: targetH };
           });
 
-          // Direkt folgendes Satzzeichen (außer Bindestrich als Trenner) an das Wort hängen
+          // Direkt folgendes Satzzeichen an das Wort hängen
           while (i + 1 < state.parsedItems.length && state.parsedItems[i + 1].type === 'punct') {
             const pVal = state.parsedItems[i + 1].value;
             glyphs.push({
               kind: 'punct',
               value: pVal,
-              w: Math.max(12, pVal.length * 10),
+              w: Math.max(15, pVal.length * 13),
               h: targetH
             });
             i += 1;
@@ -2691,7 +2872,7 @@
           groups.push([{
             kind: 'punct',
             value: item.value,
-            w: Math.max(12, item.value.length * 10),
+            w: Math.max(15, item.value.length * 13),
             h: targetH
           }]);
         }
@@ -2702,7 +2883,7 @@
       let curY = marginY;
 
       groups.forEach(group => {
-        const groupW = group.reduce((acc, g, idx) => acc + g.w + (idx > 0 ? (g.kind === 'punct' ? 2 : sylGap) : 0), 0);
+        const groupW = group.reduce((acc, g, idx) => acc + g.w + (idx > 0 ? (g.kind === 'punct' ? punctGap : sylGap) : 0), 0);
 
         if (curX > marginX && curX + groupW > maxX) {
           curX = marginX;
@@ -2714,11 +2895,23 @@
           curY = marginY;
         }
 
-        const pageNodes = pages[pages.length - 1];
         group.forEach((g, idx) => {
-          if (idx > 0) {
-            curX += (g.kind === 'punct' ? 2 : sylGap);
+          const stepGap = idx > 0 ? (g.kind === 'punct' ? punctGap : sylGap) : 0;
+
+          // Sicherheits-Umbruch für extrem lange Komposita (z. B. Donaudampfschifffahrtsgesellschaft)
+          if (curX > marginX && curX + stepGap + g.w > maxX) {
+            curX = marginX;
+            curY += rowPitch;
+            if (curY + targetH > maxY) {
+              pages.push([]);
+              curX = marginX;
+              curY = marginY;
+            }
+          } else if (idx > 0) {
+            curX += stepGap;
           }
+
+          const pageNodes = pages[pages.length - 1];
           if (g.kind === 'syl') {
             // Eingebettetes SVG ohne class/id/Animations-Layer für sauberes PDF-Rendering
             const cleanInner = g.svg
@@ -2732,7 +2925,7 @@
             `);
           } else {
             pageNodes.push(`
-              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.64).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#181715">${escapeHtml(g.value)}</text>
+              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.64).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="31" fill="#181715">${escapeHtml(g.value)}</text>
             `);
           }
           curX += g.w;
