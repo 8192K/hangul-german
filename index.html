@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SILBENFLUSS-36 // Konsistente Vokale &amp; Hohlform-Kursiv</title>
+  <title>SILBENFLUSS-36 // Deutsch im Hangul-Stil</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -165,10 +165,10 @@
           </span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-play-all" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-vermilion hover:bg-vermilion/90 px-3.5 py-1.5 rounded-xl transition-colors shadow-xs">
-            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 fill-current"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>
-            <span id="btn-play-all-label" data-i18n="btnPlayAll">Schreibfluss animieren</span>
-          </button>
+          <div class="inline-flex items-center rounded-xl bg-paperSubtle p-1 border border-hairline" role="group" aria-label="PDF Export Size">
+            <button type="button" data-pdf-size="large" data-i18n="pdfSizeLarge" class="pdf-size-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-paperCard text-ink shadow-xs transition-colors">Groß</button>
+            <button type="button" data-pdf-size="compact" data-i18n="pdfSizeCompact" class="pdf-size-btn px-2.5 py-1 text-xs font-medium rounded-lg text-inkMuted hover:text-ink transition-colors">Kompakt (12pt)</button>
+          </div>
           <button id="btn-export-pdf" type="button" title="Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-paper bg-ink hover:bg-ink/85 px-3.5 py-1.5 rounded-xl transition-colors shadow-xs">
             <svg viewBox="0 0 16 16" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5"/>
@@ -300,10 +300,6 @@
             <h2 data-i18n="canvasHeading" class="font-mono text-xs font-semibold uppercase tracking-wider text-ink">
               Kalligrafisches Satzbild
             </h2>
-            <span id="anim-status-pill" class="hidden items-center gap-1.5 font-mono text-[11px] bg-vermilionSoft text-vermilion px-2.5 py-0.5 rounded-full border border-vermilion/25">
-              <span class="w-1.5 h-1.5 rounded-full bg-vermilion animate-ping"></span>
-              <span id="anim-status-text">Zeichne …</span>
-            </span>
             <span id="manual-ignored-pill" data-i18n="manualIgnoredBadge" class="hidden items-center gap-1.5 font-mono text-[10px] bg-paperSubtle text-inkMuted px-2.5 py-0.5 rounded-full border border-hairline">
               Ungültige […] ignoriert (Automatik aktiv)
             </span>
@@ -789,88 +785,6 @@
     }
 
     /**
-     * Erzeugt einen durchgehenden Schreibpfad für die Feder-Animation eines Konsonanten.
-     * entryHint ('bl' | 'tl' | 'top' | null) steuert die natürliche Zeichenrichtung am Einstiegspunkt.
-     */
-    function getConsonantTracePath(id, omitLeftVert = false, entryHint = null) {
-      switch (id) {
-        case 't':
-          return entryHint === 'top'
-            ? 'M 0 -8.5 L -8.5 7.5 L 8.5 7.5 Z'
-            : 'M -8.5 7.5 L 0 -8.5 L 8.5 7.5 Z';
-        case 'd':
-          return entryHint === 'bottom'
-            ? 'M 0 8.5 L -8.5 -7.5 L 8.5 -7.5 Z'
-            : 'M -8.5 -7.5 L 8.5 -7.5 L 0 8.5 Z';
-        case 'n': return 'M -8.5 0 L 8 -8 L 8 8 Z';
-        case 'z':
-          return entryHint === 'bl'
-            ? 'M -8 8 L -8 -8 L 8.5 0 Z'
-            : 'M -8 -8 L 8.5 0 L -8 8 Z';
-        case 'sch': return 'M -9 0 L 0 -9 L 9 0 L 0 9 Z';
-        case 'st': return 'M -9 0 L 0 -9 L 9 0 L 0 9 L -9 0 L 9 0';
-        case 'sp': return 'M -9 0 L 0 -9 L 9 0 L 0 9 L -9 0 M 0 -9 L 0 9';
-        case 'b': return omitLeftVert
-          ? 'M -8 -8 L 8 -8 L 8 8 L -8 8'
-          : 'M -8 0 L -8 -8 L 8 -8 L 8 8 L -8 8 L -8 0 L 8 0';
-        case 'm':
-          if (omitLeftVert) return 'M -8 8 L 8 8 L 8 -8';
-          return entryHint === 'bl'
-            ? 'M -8 8 L -8 -8 M -8 8 L 8 8 L 8 -8'
-            : 'M -8 -8 L -8 8 L 8 8 L 8 -8';
-        case 'pf': return omitLeftVert
-          ? 'M -8 -8 L 8 -8 L 8 8'
-          : 'M -8 8 L -8 -8 L 8 -8 L 8 8';
-        case 'ch':
-          return entryHint === 'bl'
-            ? 'M -7.5 7.5 L 7.5 -7.5 M -7.5 -7.5 L 7.5 7.5'
-            : 'M -7.5 -7.5 L 7.5 7.5 M 7.5 -7.5 L -7.5 7.5';
-        case 'p': return omitLeftVert
-          ? 'M -8 -8 L 8 -8'
-          : 'M -8 8 L -8 -8 L 8 -8';
-        case 'f': return 'M -8 -8 L 8 -8 L 8 8';
-        case 'l':
-          if (omitLeftVert) return 'M -8 8 L 8 8';
-          return entryHint === 'bl'
-            ? 'M -8 8 L -8 -8 M -8 8 L 8 8'
-            : 'M -8 -8 L -8 8 L 8 8';
-        case 'ng': return 'M -8.5 5 A 8.5 8.5 0 0 1 8.5 5';
-        case 'nk': return 'M -8.5 5 A 8.5 8.5 0 0 1 8.5 5 Z';
-        case 'qu': return 'M -8.5 -5 A 8.5 8.5 0 0 0 8.5 -5 Z';
-        case 's': return 'M -8 0 A 8 8 0 1 1 8 0 A 8 8 0 1 1 -8 0';
-        case 'w': return 'M -9.5 0 A 9.5 5.5 0 1 1 9.5 0 A 9.5 5.5 0 1 1 -9.5 0';
-        case 'h': return 'M -5.5 0 A 5.5 9 0 1 1 5.5 0 A 5.5 9 0 1 1 -5.5 0';
-        case 'k':
-          return entryHint === 'bl'
-            ? 'M -8 7.5 L 8 -7.5 M -8 7.5 L 8 7.5'
-            : 'M 8 -7.5 L -8 7.5 L 8 7.5';
-        case 'g':
-          return entryHint === 'bl'
-            ? 'M -8 7.5 L 8 7.5 L -8 -7.5'
-            : 'M -8 -7.5 L 8 7.5 L -8 7.5';
-        case 'r':
-          return entryHint === 'top'
-            ? 'M 0 -7.5 L -8 7.5 M 0 -7.5 L 8 7.5'
-            : 'M -8 7.5 L 0 -7.5 L 8 7.5';
-        case 'j': return 'M -8 -7.5 L 0 7.5 L 8 -7.5';
-        default: return '';
-      }
-    }
-
-    function getSharedStartLocalY(id) {
-      switch (id) {
-        case 'pf':
-        case 'p':
-        case 'b':
-          return -8;
-        case 'l':
-        case 'm':
-        default:
-          return 8;
-      }
-    }
-
-    /**
      * Direkte Eck-zu-Eck-Verbindungen ohne Zwischenstrich (gap = 0) für häufige deutsche Cluster:
      * - n + d (Kind, Hand): obere Ecken berühren sich direkt
      * - n + t (bunt, lernt): untere Ecken berühren sich direkt
@@ -879,13 +793,13 @@
      * - t + r (Traum, tragen): untere Ecken berühren sich direkt
      */
     const DIRECT_DOCK_RULES = {
-      'n+d':  { prevAnchor: [8, -8],    currAnchor: [-8.5, -7.5], entryHint: 'tl',  label: 'Direkt-Ecke (oben)' },
-      'n+t':  { prevAnchor: [8, 8],     currAnchor: [-8.5, 7.5],  entryHint: 'bl',  label: 'Direkt-Ecke (unten)' },
-      'r+ch': { prevAnchor: [8, 7.5],   currAnchor: [-7.5, 7.5],  entryHint: 'bl',  label: 'Direkt in /-Aufstrich' },
-      'l+ch': { prevAnchor: [8, 8],     currAnchor: [-7.5, 7.5],  entryHint: 'bl',  label: 'Direkt in /-Aufstrich' },
-      'ch+t': { prevAnchor: [7.5, 7.5], currAnchor: [-8.5, 7.5],  entryHint: 'bl',  label: 'Direkt aus \\-Abstrich' },
-      'ch+r': { prevAnchor: [7.5, 7.5], currAnchor: [-8, 7.5],    entryHint: 'bl',  label: 'Direkt aus \\-Abstrich' },
-      't+r':  { prevAnchor: [8.5, 7.5], currAnchor: [-8, 7.5],    entryHint: 'bl',  label: 'Direkt-Ecke (unten)' }
+      'n+d':  { prevAnchor: [8, -8],    currAnchor: [-8.5, -7.5], label: 'Direkt-Ecke (oben)' },
+      'n+t':  { prevAnchor: [8, 8],     currAnchor: [-8.5, 7.5],  label: 'Direkt-Ecke (unten)' },
+      'r+ch': { prevAnchor: [8, 7.5],   currAnchor: [-7.5, 7.5],  label: 'Direkt in /-Aufstrich' },
+      'l+ch': { prevAnchor: [8, 8],     currAnchor: [-7.5, 7.5],  label: 'Direkt in /-Aufstrich' },
+      'ch+t': { prevAnchor: [7.5, 7.5], currAnchor: [-8.5, 7.5],  label: 'Direkt aus \\-Abstrich' },
+      'ch+r': { prevAnchor: [7.5, 7.5], currAnchor: [-8, 7.5],    label: 'Direkt aus \\-Abstrich' },
+      't+r':  { prevAnchor: [8.5, 7.5], currAnchor: [-8, 7.5],    label: 'Direkt-Ecke (unten)' }
     };
 
     function getUnitOuterId(unit) {
@@ -939,8 +853,7 @@
         const scC = currPlaced.scale;
         return {
           outPt: { x: prevPlaced.cx + 0, y: -7.5 * scP, lx: 0, ly: -7.5 },
-          inPt:  { x: currPlaced.cx - 8 * scC, y: -8 * scC, lx: -8, ly: -8 },
-          entryHint: 'tl'
+          inPt:  { x: currPlaced.cx - 8 * scC, y: -8 * scC, lx: -8, ly: -8 }
         };
       }
 
@@ -965,15 +878,7 @@
         }
       }
 
-      let entryHint = null;
-      if (best) {
-        if (best.inPt.ly > 4 && best.inPt.lx < -4) entryHint = 'bl';
-        else if (best.inPt.ly < -4 && Math.abs(best.inPt.lx) < 2) entryHint = 'top';
-        else if (best.inPt.ly > 4 && Math.abs(best.inPt.lx) < 2) entryHint = 'bottom';
-        else if (best.inPt.ly < -4 && best.inPt.lx < -4) entryHint = 'tl';
-      }
-
-      return { ...best, entryHint };
+      return best;
     }
 
     // ----------------------------------------------------------------------------
@@ -983,7 +888,6 @@
       if (!ids || ids.length === 0) {
         return {
           svgMarkup: '',
-          animItems: [],
           inPort: [0, 0],
           outPort: [0, 0],
           left: 0,
@@ -1106,7 +1010,6 @@
       const offsetX = -((rawMinX + rawMaxX) / 2);
 
       let svgMarkup = '';
-      const animItems = [];
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
       placed.forEach((p, idx) => {
@@ -1114,19 +1017,9 @@
         p.inPort[0] += offsetX;
         p.outPort[0] += offsetX;
 
-        let entryHint = null;
-
         if (idx > 0) {
           const prev = placed[idx - 1];
-          if (p.connMode === 'shared-vert') {
-            const sharedX = p.cx - p.halfW;
-            const sharedStartY = getSharedStartLocalY(p.def.id) * p.scale;
-            if (Math.abs(prev.outPort[1] - sharedStartY) > 0.2) {
-              const slidePath = `M ${prev.outPort[0].toFixed(2)} ${prev.outPort[1].toFixed(2)} L ${sharedX.toFixed(2)} ${sharedStartY.toFixed(2)}`;
-              animItems.push({ d: slidePath, isBridge: true });
-            }
-          } else if (p.connMode === 'direct-dock' && p.dockSpec) {
-            entryHint = p.dockSpec.entryHint;
+          if (p.connMode === 'direct-dock' && p.dockSpec) {
             const x1 = prev.cx + p.dockSpec.prevAnchor[0] * prev.scale;
             const y1 = p.dockSpec.prevAnchor[1] * prev.scale;
             const x2 = p.cx + p.dockSpec.currAnchor[0] * p.scale;
@@ -1134,14 +1027,11 @@
             if (Math.hypot(x2 - x1, y2 - y1) > 0.15) {
               const microPath = `M ${x1.toFixed(2)} ${y1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)}`;
               svgMarkup += `<path d="${microPath}" class="syll-bridge"/>`;
-              animItems.push({ d: microPath, isBridge: true });
             }
-          } else {
+          } else if (p.connMode !== 'shared-vert') {
             const conn = chooseBestAnchors(prev, p);
-            entryHint = conn.entryHint;
             const bridgePath = `M ${conn.outPt.x.toFixed(2)} ${conn.outPt.y.toFixed(2)} L ${conn.inPt.x.toFixed(2)} ${conn.inPt.y.toFixed(2)}`;
             svgMarkup += `<path d="${bridgePath}" class="syll-bridge"/>`;
-            animItems.push({ d: bridgePath, isBridge: true });
           }
         }
 
@@ -1158,10 +1048,6 @@
                 ${getConsonantShapeSVG(itemDef.id, false)}
               </g>
             `;
-            animItems.push({
-              d: getConsonantTracePath(itemDef.id, false, null),
-              tx: p.cx, ty: 0, sc, isBridge: false
-            });
           });
         } else {
           minX = Math.min(minX, p.cx - p.halfW);
@@ -1174,16 +1060,11 @@
               ${getConsonantShapeSVG(p.def.id, p.sharedWithPrev)}
             </g>
           `;
-          animItems.push({
-            d: getConsonantTracePath(p.def.id, p.sharedWithPrev, entryHint),
-            tx: p.cx, ty: 0, sc: p.scale, isBridge: false
-          });
         }
       });
 
       return {
         svgMarkup,
-        animItems,
         inPort: placed[0].inPort,
         outPort: placed[placed.length - 1].outPort,
         left: minX,
@@ -1198,11 +1079,6 @@
         svgMarkup: block.svgMarkup
           ? `<g transform="translate(${dx.toFixed(2)}, ${dy.toFixed(2)})">${block.svgMarkup}</g>`
           : '',
-        animItems: block.animItems.map(item => ({
-          ...item,
-          dx,
-          dy
-        })),
         inPort: [block.inPort[0] + dx, block.inPort[1] + dy],
         outPort: [block.outPort[0] + dx, block.outPort[1] + dy],
         left: block.left + dx,
@@ -1229,13 +1105,10 @@
       const maxX = Math.max(xStart, lineEndX);
       const span = maxX - minX;
 
-      const animItems = [];
       let svgMarkup = '';
 
       // Haupt-Vokallinie in exakter Schreibrichtung
-      const mainLinePath = `M ${xStart.toFixed(2)} ${yLine.toFixed(2)} L ${lineEndX.toFixed(2)} ${yLine.toFixed(2)}`;
       svgMarkup += `<line x1="${xStart.toFixed(2)}" y1="${yLine.toFixed(2)}" x2="${lineEndX.toFixed(2)}" y2="${yLine.toFixed(2)}" class="syll-vowel"/>`;
-      animItems.push({ d: mainLinePath, isVowel: true });
 
       // Ausprägungen entlang der tatsächlichen Vokallinie verteilen (0–3 Merkmale)
       const feats = vDef.features || [];
@@ -1247,22 +1120,17 @@
 
         feats.forEach((f, idx) => {
           const frac = feats.length === 1 ? 0.5 : (idx + 0.5) / feats.length;
-          // In Schreibrichtung platzieren
           const fx = isLtr
             ? usableMin + frac * usableSpan
             : usableMax - frac * usableSpan;
 
           if (f.kind === 'tick') {
             const y2 = f.pos === 'top' ? yLine - 6.8 : yLine + 6.8;
-            const tickD = `M ${fx.toFixed(2)} ${yLine.toFixed(2)} L ${fx.toFixed(2)} ${y2.toFixed(2)}`;
             svgMarkup += `<line x1="${fx.toFixed(2)}" y1="${yLine.toFixed(2)}" x2="${fx.toFixed(2)}" y2="${y2.toFixed(2)}" class="syll-vowel"/>`;
-            animItems.push({ d: tickD, isVowel: true });
           } else if (f.kind === 'circle') {
             const r = 3.2;
             const cy = f.pos === 'top' ? yLine - r : yLine + r;
-            const circD = `M ${(fx - r).toFixed(2)} ${cy.toFixed(2)} A ${r} ${r} 0 1 1 ${(fx + r).toFixed(2)} ${cy.toFixed(2)} A ${r} ${r} 0 1 1 ${(fx - r).toFixed(2)} ${cy.toFixed(2)}`;
             svgMarkup += `<circle cx="${fx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" class="syll-vowel"/>`;
-            animItems.push({ d: circD, isVowel: true });
           }
         });
       }
@@ -1270,14 +1138,10 @@
       // Dehnung (#12): kleiner offener Kreis tangential am Ende des Vokalstrichs
       if (isLong) {
         const cxEnd = isLtr ? lineEndX + rEnd : lineEndX - rEnd;
-        const endD = isLtr
-          ? `M ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 1 ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 1 ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)}`
-          : `M ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 0 ${(cxEnd - rEnd).toFixed(2)} ${yLine.toFixed(2)} A ${rEnd} ${rEnd} 0 1 0 ${(cxEnd + rEnd).toFixed(2)} ${yLine.toFixed(2)}`;
         svgMarkup += `<circle cx="${cxEnd.toFixed(2)}" cy="${yLine.toFixed(2)}" r="${rEnd}" class="syll-vowel"/>`;
-        animItems.push({ d: endD, isVowel: true });
       }
 
-      return { svgMarkup, animItems };
+      return { svgMarkup };
     }
 
     // ----------------------------------------------------------------------------
@@ -1288,8 +1152,7 @@
         nibWidth = 2.5,
         showGuides = false,
         isInspector = false,
-        monochrome = false,
-        uid = ''
+        monochrome = false
       } = options;
 
       const vowelCol = monochrome ? '#181715' : '#C84B31';
@@ -1301,7 +1164,6 @@
       const hasCoda = syl.coda.length > 0;
       const isZFlow = hasOnset && hasCoda;
 
-      const animSequence = [];
       let contentMarkup = '';
       let minX = 12, maxX = 88, minY = 12, maxY = 88;
 
@@ -1326,7 +1188,6 @@
             <g class="syll-consonant">${onset.svgMarkup}</g>
             <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
           `;
-          animSequence.push(...onset.animItems, ...vowel.animItems);
 
           minX = Math.min(onset.left, vStart);
           maxX = Math.max(onset.right, vEnd + (syl.isLong ? 2 : 0));
@@ -1346,7 +1207,6 @@
             <g stroke="${vowelCol}">${vowel.svgMarkup}</g>
             <g class="syll-consonant">${coda.svgMarkup}</g>
           `;
-          animSequence.push(...vowel.animItems, ...coda.animItems);
 
           minX = Math.min(vStart, coda.left);
           maxX = Math.max(vEnd, coda.right);
@@ -1359,7 +1219,6 @@
           const vowel = renderVowelLine(syl.vowel, syl.isLong, vStart, vEnd, midY, 'ltr');
 
           contentMarkup = `<g stroke="${vowelCol}">${vowel.svgMarkup}</g>`;
-          animSequence.push(...vowel.animItems);
 
           minX = vStart;
           maxX = vEnd + (syl.isLong ? 2 : 0);
@@ -1390,29 +1249,20 @@
           vRight = midX + minSpan / 2;
         }
 
-        // 1. Oben: Anlaut (L -> R)
-        animSequence.push(...onset.animItems);
-
-        // 2. Kompakte Rechts-Umkehrkurve von onset.outPort zu (vRight, midY)
+        // Kompakte Rechts-Umkehrkurve von onset.outPort zu (vRight, midY)
         const ox = onset.outPort[0];
         const oy = onset.outPort[1];
         const rightCurveBulge = Math.max(vRight + 6, ox + 7);
         const rightTurnD = `M ${ox.toFixed(2)} ${oy.toFixed(2)} C ${rightCurveBulge.toFixed(2)} ${oy.toFixed(2)}, ${rightCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${vRight.toFixed(2)} ${midY.toFixed(2)}`;
-        animSequence.push({ d: rightTurnD, isTurn: true });
 
-        // 3. Mitte: Horizontaler Vokal (R -> L, also von vRight nach vLeft!)
+        // Mitte: Horizontaler Vokal (R -> L, also von vRight nach vLeft!)
         const vowel = renderVowelLine(syl.vowel, syl.isLong, vRight, vLeft, midY, 'rtl');
-        animSequence.push(...vowel.animItems);
 
-        // 4. Kompakte Links-Umkehrkurve von (vLeft, midY) zu coda.inPort
+        // Kompakte Links-Umkehrkurve von (vLeft, midY) zu coda.inPort
         const cx = coda.inPort[0];
         const cy = coda.inPort[1];
         const leftCurveBulge = Math.min(vLeft - 6, cx - 7);
         const leftTurnD = `M ${vLeft.toFixed(2)} ${midY.toFixed(2)} C ${leftCurveBulge.toFixed(2)} ${midY.toFixed(2)}, ${leftCurveBulge.toFixed(2)} ${cy.toFixed(2)}, ${cx.toFixed(2)} ${cy.toFixed(2)}`;
-        animSequence.push({ d: leftTurnD, isTurn: true });
-
-        // 5. Unten: Auslaut (L -> R)
-        animSequence.push(...coda.animItems);
 
         contentMarkup = `
           <g class="syll-consonant">${onset.svgMarkup}</g>
@@ -1458,26 +1308,11 @@
         }
       }
 
-      // Versteckte Animations-Pfade im selben Koordinatensystem vorbereiten
-      const animPathsMarkup = animSequence.map((item, idx) => {
-        const strokeCol = item.isVowel ? vowelCol : item.isTurn ? turnCol : '#181715';
-        const sw = item.isTurn ? nibWidth * 0.82 : nibWidth;
-        const transformAttr = item.tx !== undefined
-          ? `transform="translate(${(item.tx + (item.dx || 0)).toFixed(2)}, ${(item.ty + (item.dy || 0)).toFixed(2)}) scale(${item.sc.toFixed(3)})"`
-          : (item.dx !== undefined ? `transform="translate(${item.dx.toFixed(2)}, ${item.dy.toFixed(2)})"` : '');
-        return `<path data-anim-step="${idx}" d="${item.d}" ${transformAttr} fill="none" stroke="${strokeCol}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0"/>`;
-      }).join('');
-
-      const svgIdAttr = uid ? `id="${uid}"` : '';
-
       return `
-        <svg ${svgIdAttr} viewBox="0 0 ${vbW} ${vbH}" data-vb-w="${vbW}" data-vb-h="${vbH}" class="h-full w-auto max-w-full block overflow-visible" aria-label="Silbe ${escapeHtml(syl.raw)}">
+        <svg viewBox="0 0 ${vbW} ${vbH}" data-vb-w="${vbW}" data-vb-h="${vbH}" class="h-full w-auto max-w-full block overflow-visible" aria-label="Silbe ${escapeHtml(syl.raw)}">
           ${guidesMarkup}
           <g class="syll-static-layer" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})" fill="none" stroke="#181715" stroke-width="${nibWidth}" stroke-linecap="round" stroke-linejoin="round">
             ${contentMarkup}
-          </g>
-          <g class="syll-anim-layer" transform="translate(${shiftX.toFixed(2)}, ${shiftY.toFixed(2)})">
-            ${animPathsMarkup}
           </g>
         </svg>
       `;
@@ -1485,76 +1320,7 @@
 
     /**
      * ============================================================================
-     * 6. FEDER-ANIMATION (ZEICHNET STRICH FÜR STRICH IN SCHREIBRICHTUNG)
-     * ============================================================================
-     */
-    let activeAnimCancel = null;
-
-    function animateSvgSequence(svgEl, onComplete) {
-      if (!svgEl) {
-        if (onComplete) onComplete();
-        return () => {};
-      }
-      const staticLayer = svgEl.querySelector('.syll-static-layer');
-      const animPaths = Array.from(svgEl.querySelectorAll('.syll-anim-layer path'));
-      if (!staticLayer || animPaths.length === 0) {
-        if (onComplete) onComplete();
-        return () => {};
-      }
-
-      let cancelled = false;
-      staticLayer.style.opacity = '0.12';
-
-      animPaths.forEach(p => {
-        const len = p.getTotalLength ? p.getTotalLength() : 24;
-        p.style.strokeDasharray = `${len}`;
-        p.style.strokeDashoffset = `${len}`;
-        p.setAttribute('opacity', '1');
-      });
-
-      let step = 0;
-      const stepDuration = 115;
-
-      function runNextStep() {
-        if (cancelled) return;
-        if (step >= animPaths.length) {
-          staticLayer.style.opacity = '1';
-          animPaths.forEach(p => p.setAttribute('opacity', '0'));
-          if (onComplete) onComplete();
-          return;
-        }
-
-        const path = animPaths[step];
-        const start = performance.now();
-        const len = path.getTotalLength ? path.getTotalLength() : 24;
-
-        function tick(now) {
-          if (cancelled) return;
-          const t = Math.min(1, (now - start) / stepDuration);
-          const eased = 1 - Math.pow(1 - t, 2);
-          path.style.strokeDashoffset = `${(len * (1 - eased)).toFixed(2)}`;
-          if (t < 1) {
-            requestAnimationFrame(tick);
-          } else {
-            step += 1;
-            runNextStep();
-          }
-        }
-        requestAnimationFrame(tick);
-      }
-
-      runNextStep();
-
-      return () => {
-        cancelled = true;
-        staticLayer.style.opacity = '1';
-        animPaths.forEach(p => p.setAttribute('opacity', '0'));
-      };
-    }
-
-    /**
-     * ============================================================================
-     * 7. DEUTSCHE SILBENTRENNUNG & PHONETISCHE ANALYSE
+     * 6. DEUTSCHE SILBENTRENNUNG & PHONETISCHE ANALYSE
      * ============================================================================
      */
     const KNOWN_WORDS = {
@@ -2101,6 +1867,7 @@
       text: 'Die Kinder lesen stumpf in der neuen Bibliothek die Bücher ihrer Lehrer über Herbst-Schmetterlinge.',
       lang: 'de', // 'de' | 'en'
       nib: 'regular', // 'fine' | 'regular' | 'bold'
+      pdfSize: 'large', // 'large' | 'compact'
       showGuides: true,
       showLabels: true,
       showColors: true,
@@ -2123,7 +1890,8 @@
         editorLabel: 'Deutscher Eingabetext (Live-Silbenfluss)',
         editorBracketHint: 'Tipp: Manuelle Silben per [Klammern], z. B. Be[ob]achtung',
         editorPlaceholder: 'Tippe ein deutsches Wort oder einen Satz ein (manuelle Silben mit […]) …',
-        btnPlayAll: 'Schreibfluss animieren',
+        pdfSizeLarge: 'Groß',
+        pdfSizeCompact: 'Kompakt (12pt)',
         btnExportPdf: 'PDF-Export',
         btnExportPdfBusy: 'Erstelle PDF …',
         btnExportPdfTitle: 'Exportiert nur die Symbole als A4-PDF (ohne lateinischen Text)',
@@ -2168,7 +1936,6 @@
         wordLabel: 'Wort',
         syllableLabel: 'Silbe',
         openInInspector: 'im Inspektor öffnen',
-        replayStroke: 'Strichverlauf abspielen',
         flowPlaneBadge: 'Vokalebene · Direktzug L → R',
         flowZBadge: 'Kompakt-Z-Block · L→R / R→L / L→R',
         secOnset: '1. Anfangskonsonanten (L → R)',
@@ -2190,8 +1957,10 @@
         toastCopyFailed: 'Kopieren fehlgeschlagen',
         toastEnterText: 'Bitte zuerst Text eingeben',
         toastPdfLoading: 'PDF-Bibliothek wird noch geladen …',
-        toastPdfDoneColor: 'PDF exportiert (farbig, ohne Text)',
-        toastPdfDoneMono: 'PDF exportiert (schwarz-weiß, ohne Text)',
+        toastPdfDoneLargeColor: 'PDF exportiert (groß, farbig, ohne Text)',
+        toastPdfDoneLargeMono: 'PDF exportiert (groß, schwarz-weiß, ohne Text)',
+        toastPdfDoneCompactColor: 'PDF exportiert (kompakt 12pt, farbig, ohne Text)',
+        toastPdfDoneCompactMono: 'PDF exportiert (kompakt 12pt, schwarz-weiß, ohne Text)',
         toastPdfFailed: 'PDF-Export fehlgeschlagen'
       },
       en: {
@@ -2203,7 +1972,8 @@
         editorLabel: 'German Input Text (Live Syllable Flow)',
         editorBracketHint: 'Tip: Manual syllables via [brackets], e.g. Be[ob]achtung',
         editorPlaceholder: 'Type a German word or sentence (manual syllables with […]) …',
-        btnPlayAll: 'Animate stroke flow',
+        pdfSizeLarge: 'Large',
+        pdfSizeCompact: 'Compact (12pt)',
         btnExportPdf: 'Export PDF',
         btnExportPdfBusy: 'Creating PDF …',
         btnExportPdfTitle: 'Exports symbols only as an A4 PDF (without Latin text)',
@@ -2248,7 +2018,6 @@
         wordLabel: 'Word',
         syllableLabel: 'Syllable',
         openInInspector: 'open in inspector',
-        replayStroke: 'Replay stroke order',
         flowPlaneBadge: 'Vowel plane · Direct L → R',
         flowZBadge: 'Compact Z-block · L→R / R→L / L→R',
         secOnset: '1. Onset consonants (L → R)',
@@ -2270,8 +2039,10 @@
         toastCopyFailed: 'Copy failed',
         toastEnterText: 'Please enter text first',
         toastPdfLoading: 'PDF library is still loading …',
-        toastPdfDoneColor: 'PDF exported (color, symbols only)',
-        toastPdfDoneMono: 'PDF exported (B&W, symbols only)',
+        toastPdfDoneLargeColor: 'PDF exported (large, color, symbols only)',
+        toastPdfDoneLargeMono: 'PDF exported (large, B&W, symbols only)',
+        toastPdfDoneCompactColor: 'PDF exported (compact 12pt, color, symbols only)',
+        toastPdfDoneCompactMono: 'PDF exported (compact 12pt, B&W, symbols only)',
         toastPdfFailed: 'PDF export failed'
       }
     };
@@ -2531,7 +2302,6 @@
                 : 'border-indigoSlate/30 hover:border-indigoSlate bg-paper/75';
 
           const dimClass = matchesFilter ? 'opacity-100' : 'opacity-20';
-          const uid = `syl-svg-${item.wordIndex}-${sIdx}`;
 
           const labelColor = isSelected
             ? (isMono ? 'text-ink font-bold' : 'text-vermilion font-bold')
@@ -2556,8 +2326,7 @@
                   nibWidth,
                   showGuides: state.showGuides,
                   isInspector: false,
-                  monochrome: isMono,
-                  uid
+                  monochrome: isMono
                 })}
               </div>
               ${labelHtml}
@@ -2577,12 +2346,12 @@
           state.selectedWordIdx = Number(btn.dataset.wordIdx);
           state.selectedSyllableIdx = Number(btn.dataset.sylIdx);
           renderSentenceCanvas();
-          renderInspector(true);
+          renderInspector();
         });
       });
     }
 
-    function renderInspector(triggerAnim = false) {
+    function renderInspector() {
       const body = document.getElementById('inspector-body');
       const badge = document.getElementById('inspector-meta-badge');
       const wordItems = state.parsedItems.filter(i => i.type === 'word');
@@ -2636,14 +2405,9 @@
               nibWidth: 2.8,
               showGuides: true,
               isInspector: true,
-              monochrome: !state.showColors,
-              uid: 'inspector-svg'
+              monochrome: !state.showColors
             })}
           </div>
-          <button id="btn-replay-inspector" type="button" class="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-vermilion hover:text-paper bg-paperCard hover:bg-vermilion border border-vermilion/30 px-3 py-1 rounded-lg transition-colors">
-            <svg viewBox="0 0 16 16" class="w-3 h-3 fill-current"><polygon points="4,2.5 13.5,8 4,13.5"/></svg>
-            <span>${escapeHtml(t('replayStroke'))}</span>
-          </button>
         </div>
 
         <!-- Wort- & Silbenkopf -->
@@ -2681,19 +2445,6 @@
 
         ${notesHtml}
       `;
-
-      const replayBtn = document.getElementById('btn-replay-inspector');
-      if (replayBtn) {
-        replayBtn.addEventListener('click', () => {
-          if (activeAnimCancel) activeAnimCancel();
-          activeAnimCancel = animateSvgSequence(document.getElementById('inspector-svg'));
-        });
-      }
-
-      if (triggerAnim) {
-        if (activeAnimCancel) activeAnimCancel();
-        activeAnimCancel = animateSvgSequence(document.getElementById('inspector-svg'));
-      }
     }
 
     /**
@@ -2821,19 +2572,26 @@
      * ============================================================================
      */
     function buildPdfPageSvgs() {
+      const isCompact = state.pdfSize === 'compact';
       const pageW = 794;   // A4 Hochformat-Basis (96 DPI)
       const pageH = 1123;
-      const marginX = 56;
-      const marginY = 64;
+      const marginX = isCompact ? 68 : 56;
+      const marginY = isCompact ? 68 : 64;
       const maxX = pageW - marginX;
       const maxY = pageH - marginY;
 
-      const targetH = 73;  // Symbolhöhe pro Zeile (+30 % gegenüber 56)
-      const rowPitch = 102; // Zeilenabstand passend zur größeren Symbolhöhe
-      const sylGap = 3.5;  // Abstand zwischen Silben eines Wortes (-50 % gegenüber 7)
-      const wordGap = 13;  // Wortabstand (-50 % gegenüber 26)
-      const punctGap = 1;  // Abstand vor Satzzeichen (-50 % gegenüber 2)
-      const nibWidth = NIB_WIDTHS[state.nib] || 2.5;
+      // Groß (wie bisher) vs. Kompakt (ca. 12pt Fließtext mit minimalen Symbolabständen & klassischem Zeilenabstand)
+      const targetH = isCompact ? 22 : 73;
+      const rowPitch = isCompact ? 26 : 102;
+      const sylGap = isCompact ? 0.6 : 3.5;
+      const wordGap = isCompact ? 6 : 13;
+      const punctGap = isCompact ? 0.3 : 1;
+      const punctFontSize = isCompact ? 13 : 31;
+      const punctMinW = isCompact ? 5 : 15;
+      const punctCharW = isCompact ? 5 : 13;
+
+      const baseNib = NIB_WIDTHS[state.nib] || 2.5;
+      const nibWidth = isCompact ? Math.max(baseNib, 2.4) : baseNib;
       const monochrome = !state.showColors;
 
       // Wörter + ggf. direkt angehängte Satzzeichen gruppieren, damit Satzzeichen nie allein umbrechen
@@ -2862,7 +2620,7 @@
             glyphs.push({
               kind: 'punct',
               value: pVal,
-              w: Math.max(15, pVal.length * 13),
+              w: Math.max(punctMinW, pVal.length * punctCharW),
               h: targetH
             });
             i += 1;
@@ -2872,7 +2630,7 @@
           groups.push([{
             kind: 'punct',
             value: item.value,
-            w: Math.max(15, item.value.length * 13),
+            w: Math.max(punctMinW, item.value.length * punctCharW),
             h: targetH
           }]);
         }
@@ -2913,11 +2671,9 @@
 
           const pageNodes = pages[pages.length - 1];
           if (g.kind === 'syl') {
-            // Eingebettetes SVG ohne class/id/Animations-Layer für sauberes PDF-Rendering
             const cleanInner = g.svg
               .replace(/<svg[^>]*>/, '')
-              .replace(/<\/svg>\s*$/, '')
-              .replace(/<g class="syll-anim-layer"[\s\S]*?<\/g>/, '');
+              .replace(/<\/svg>\s*$/, '');
             pageNodes.push(`
               <svg x="${curX.toFixed(2)}" y="${curY.toFixed(2)}" width="${g.w.toFixed(2)}" height="${g.h.toFixed(2)}" viewBox="0 0 ${g.vbW} ${g.vbH}" overflow="visible">
                 ${cleanInner}
@@ -2925,7 +2681,7 @@
             `);
           } else {
             pageNodes.push(`
-              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.64).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="31" fill="#181715">${escapeHtml(g.value)}</text>
+              <text x="${(curX + g.w / 2).toFixed(2)}" y="${(curY + targetH * 0.66).toFixed(2)}" text-anchor="middle" font-family="Georgia, serif" font-size="${punctFontSize}" fill="#181715">${escapeHtml(g.value)}</text>
             `);
           }
           curX += g.w;
@@ -2991,16 +2747,23 @@
         const pageSvgs = buildPdfPageSvgs();
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const renderScale = state.pdfSize === 'compact' ? 3.5 : 2.5;
 
         for (let p = 0; p < pageSvgs.length; p++) {
-          const imgData = await svgStringToCanvasDataUrl(pageSvgs[p], 2.5);
+          const imgData = await svgStringToCanvasDataUrl(pageSvgs[p], renderScale);
           if (p > 0) pdf.addPage();
           pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
         }
 
         const modeSuffix = state.showColors ? 'farbig' : 'sw';
-        pdf.save(`silbenfluss-36-${modeSuffix}.pdf`);
-        showToast(state.showColors ? t('toastPdfDoneColor') : t('toastPdfDoneMono'));
+        const sizeSuffix = state.pdfSize === 'compact' ? '12pt' : 'gross';
+        pdf.save(`silbenfluss-36-${modeSuffix}-${sizeSuffix}.pdf`);
+
+        if (state.pdfSize === 'compact') {
+          showToast(state.showColors ? t('toastPdfDoneCompactColor') : t('toastPdfDoneCompactMono'));
+        } else {
+          showToast(state.showColors ? t('toastPdfDoneLargeColor') : t('toastPdfDoneLargeMono'));
+        }
       } catch (err) {
         console.error('PDF-Export-Fehler:', err);
         showToast(t('toastPdfFailed'));
@@ -3060,43 +2823,17 @@
         document.body.removeChild(temp);
       });
 
-      // Sequenzielle Schreibfluss-Animation über alle Silben des Satzes
-      document.getElementById('btn-play-all').addEventListener('click', () => {
-        if (activeAnimCancel) activeAnimCancel();
-        const svgs = Array.from(document.querySelectorAll('#sentence-canvas svg[id^="syl-svg-"]'));
-        if (svgs.length === 0) return;
-
-        const statusPill = document.getElementById('anim-status-pill');
-        const statusText = document.getElementById('anim-status-text');
-        statusPill.classList.remove('hidden');
-        statusPill.classList.add('inline-flex');
-
-        let idx = 0;
-        let stopped = false;
-
-        function nextSyllable() {
-          if (stopped || idx >= svgs.length) {
-            statusPill.classList.add('hidden');
-            statusPill.classList.remove('inline-flex');
-            return;
-          }
-          const currentSvg = svgs[idx];
-          statusText.textContent = `${t('syllableLabel')} ${idx + 1}/${svgs.length}`;
-          activeAnimCancel = animateSvgSequence(currentSvg, () => {
-            idx += 1;
-            nextSyllable();
+      // PDF-Größenmodus (Groß vs. Kompakt 12pt)
+      document.querySelectorAll('.pdf-size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pdfSize = btn.dataset.pdfSize;
+          document.querySelectorAll('.pdf-size-btn').forEach(b => {
+            b.classList.remove('bg-paperCard', 'text-ink', 'shadow-xs');
+            b.classList.add('text-inkMuted');
           });
-        }
-
-        const prevCancel = activeAnimCancel;
-        activeAnimCancel = () => {
-          stopped = true;
-          if (prevCancel) prevCancel();
-          statusPill.classList.add('hidden');
-          statusPill.classList.remove('inline-flex');
-        };
-
-        nextSyllable();
+          btn.classList.add('bg-paperCard', 'text-ink', 'shadow-xs');
+          btn.classList.remove('text-inkMuted');
+        });
       });
 
       // Federstärke
